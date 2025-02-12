@@ -1,0 +1,20 @@
+[tools]
+go = "latest"
+golangci-lint = "latest"
+
+[tasks.format]
+description = "format"
+run = "go fmt ."
+
+[tasks.lint]
+description = "lint"
+run = "golangci-lint run"
+
+[tasks.test]
+description = "test"
+run = "go test ./..."
+
+[tasks.ci]
+description = "Run formatters, linters and tests"
+depends = ["format", "lint"]
+depends_post = ["test"]
