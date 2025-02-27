@@ -22,8 +22,14 @@ go.work
 go.work.sum
 
 # env file
-.env
+.env.yaml
 
 # tls cert and key
 *.crt
 *.key
+
+# config file
+config.yaml
+
+# dev artifact
+main

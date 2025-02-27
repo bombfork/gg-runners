@@ -1,10 +1,23 @@
 [tools]
 go = "latest"
 golangci-lint = "latest"
+gotestsum = "latest"
+
+[tasks.update-go]
+description = "update go from mise used version"
+run = 'sed -i "/^go .*/d" go.mod && go mod tidy'
+
+[tasks.build]
+description = "build the server"
+run = "go build cmd/main.go"
+
+[tasks.dev]
+description = "run the server"
+run = "go build cmd/main.go && ./main && rm ./main"
 
 [tasks.format]
 description = "format"
-run = "go fmt ."
+run = 'find . -name "*.go" -exec go fmt {} \;'
 
 [tasks.lint]
 description = "lint"
@@ -12,7 +25,7 @@ run = "golangci-lint run"
 
 [tasks.test]
 description = "test"
-run = "go test ./..."
+run = "gotestsum --format testname"
 
 [tasks.ci]
 description = "Run formatters, linters and tests"
@@ -21,5 +34,7 @@ depends_post = ["test"]
 
 [tasks.docker-build]
 description = "Build docker runner image"
-run = 'docker build --build-arg RUNNER_VERSION={{arg(name="runner-version", default="2.322.0")}} --tag docker-runner-amd64-ubuntu24 docker'
+run = 'docker build --build-arg RUNNER_VERSION={{arg(name="runner-version", default="2.322.0")}} --tag docker-runner-amd64-ubuntu24 --file docker/Dockerfile_repo docker'
 
+[env]
+_.file = ".env.yaml"
