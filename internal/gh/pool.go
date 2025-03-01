@@ -47,12 +47,19 @@ func (p *Pool) ScaleDown() error {
 func PoolsFromConfig(runners map[string]*DockerRunner) map[string]*Pool {
 	var pools = make(map[string]*Pool, 0)
 	for i := range config.Get("pools").([]interface{}) {
-		p := Pool{
-			Name:       config.GetString(fmt.Sprintf("pools.%d.name", i)),
-			Max:        config.GetInt(fmt.Sprintf("pools.%d.max", i)),
-			RunnerType: runners[config.GetString(fmt.Sprintf("pools.%d.runner_type", i))],
+		runnerTypeName := config.GetString(fmt.Sprintf("pools.%d.runner_type", i))
+		if _, ok := runners[runnerTypeName]; ok {
+			p := Pool{
+				Name:       config.GetString(fmt.Sprintf("pools.%d.name", i)),
+				Max:        config.GetInt(fmt.Sprintf("pools.%d.max", i)),
+				RunnerType: runners[runnerTypeName],
+			}
+
+			log.Printf("Discovered Pool '%s' with '%d' max runners of type '%s'", p.Name, p.Max, runnerTypeName)
+			pools[p.Name] = &p
+		} else {
+			log.Printf("Runner type '%s' is missing from config.", runnerTypeName)
 		}
-		pools[p.Name] = &p
 	}
 	return pools
 }

@@ -33,3 +33,6 @@ config.yaml
 
 # dev artifact
 main
+
+# coverage report
+coverage.out

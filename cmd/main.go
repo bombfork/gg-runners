@@ -15,7 +15,10 @@ func main() {
 		log.Fatal(err)
 	}
 
+	log.Println("Reading Pools and Runners from config.")
 	pools := gh.PoolsFromConfig(gh.DockerRunnersFromConfig())
+
+	log.Println("Listening for jobs.")
 	listenQueueCh := make(chan struct{})
 	jobs.Listen(pools, listenQueueCh)
 
@@ -25,6 +28,6 @@ func main() {
 	}
 
 	close(listenQueueCh)
-	log.Println("Stopped listening to job queue.")
+	log.Println("Stopped listening for jobs.")
 	os.Exit(0)
 }
