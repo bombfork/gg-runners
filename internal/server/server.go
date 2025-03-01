@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/thomasnemer/gg-runners/internal/routes"
+	"github.com/bombfork/gg-runners/internal/routes"
 )
 
 func Run(port int, crt, key string) error {

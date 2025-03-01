@@ -8,9 +8,12 @@ import (
 
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
+
+	"github.com/bombfork/gg-runners/internal/config"
 )
 
 type DockerRunner struct {
+	Name   string
 	Labels []string
 	Image  string
 }
@@ -78,4 +81,18 @@ func waitForContainer(ctx context.Context, cli *client.Client, containerID strin
 		return status.StatusCode, nil
 	}
 	return 0, nil
+}
+
+func DockerRunnersFromConfig() map[string]*DockerRunner {
+	var runners = make(map[string]*DockerRunner, 0)
+	for i := range config.Get("runners").([]interface{}) {
+		r := DockerRunner{
+			Name:   config.GetString(fmt.Sprintf("runners.%d.name", i)),
+			Image:  config.GetString(fmt.Sprintf("runners.%d.image", i)),
+			Labels: config.GetStringSlice(fmt.Sprintf("runners.%d.labels", i)),
+		}
+
+		runners[r.Name] = &r
+	}
+	return runners
 }

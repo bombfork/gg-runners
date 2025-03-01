@@ -7,7 +7,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 LABEL Author="Thomas N"
 LABEL Email="thomas.nemer@fortytwo.fr"
-LABEL GitHub="https://github.com/thomasnemer"
+LABEL GitHub="https://github.com/bombfork"
 LABEL BaseImage="ubuntu:24.04"
 LABEL RunnerVersion=${RUNNER_VERSION}
 
