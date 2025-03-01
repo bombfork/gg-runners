@@ -5,10 +5,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/thomasnemer/gg-runners/internal/config"
-	"github.com/thomasnemer/gg-runners/internal/gh"
-	"github.com/thomasnemer/gg-runners/internal/jobs"
-	"github.com/thomasnemer/gg-runners/internal/server"
+	"github.com/bombfork/gg-runners/internal/config"
+	"github.com/bombfork/gg-runners/internal/gh"
+	"github.com/bombfork/gg-runners/internal/jobs"
+	"github.com/bombfork/gg-runners/internal/server"
 )
 
 func main() {

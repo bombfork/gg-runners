@@ -1,4 +1,4 @@
-module github.com/thomasnemer/gg-runners
+module github.com/bombfork/gg-runners
 
 go 1.24.0
 

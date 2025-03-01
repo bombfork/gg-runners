@@ -6,8 +6,8 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/thomasnemer/gg-runners/internal/jobs"
-	"github.com/thomasnemer/gg-runners/internal/webhooks"
+	"github.com/bombfork/gg-runners/internal/jobs"
+	"github.com/bombfork/gg-runners/internal/webhooks"
 )
 
 func webhookHandler(w http.ResponseWriter, r *http.Request) {
