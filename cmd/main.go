@@ -3,7 +3,6 @@ package main
 import (
 	"log"
 	"os"
-	"time"
 
 	"github.com/bombfork/gg-runners/internal/config"
 	"github.com/bombfork/gg-runners/internal/gh"
@@ -17,31 +16,8 @@ func main() {
 	}
 
 	pools := gh.PoolsFromConfig(gh.DockerRunnersFromConfig())
-
 	listenQueueCh := make(chan struct{})
-
-	go func() {
-		for {
-			select {
-			case <-listenQueueCh:
-				return
-			default:
-				time.Sleep(1 * time.Second)
-				hasMoreJobs := true
-				for hasMoreJobs {
-					j, ok := jobs.Dequeue()
-					if ok {
-						if err := pools["docker"].ScaleUp(config.GetString("github.owner"), j.RepositoryName, config.GetString("github.token")); err != nil {
-							jobs.Enqueue(j)
-							time.Sleep(1 * time.Second)
-						}
-					} else {
-						hasMoreJobs = false
-					}
-				}
-			}
-		}
-	}()
+	jobs.Listen(pools, listenQueueCh)
 
 	if err := server.Run(config.GetInt("server.port"), config.GetString("tls.crt_file"), config.GetString("tls.key_file")); err != nil {
 		log.Fatalf("Server Error : %v", err)
