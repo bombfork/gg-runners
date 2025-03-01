@@ -27,11 +27,6 @@ run = "golangci-lint run"
 description = "test"
 run = "gotestsum --format testname"
 
-[tasks.ci]
-description = "Run formatters, linters and tests"
-depends = ["format", "lint"]
-depends_post = ["test"]
-
 [tasks.docker-build]
 description = "Build docker runner image"
 run = 'docker build --build-arg RUNNER_VERSION={{arg(name="runner-version", default="2.322.0")}} --tag docker-runner-amd64-ubuntu24 --file docker/Dockerfile_repo docker'
