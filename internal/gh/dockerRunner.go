@@ -92,6 +92,7 @@ func DockerRunnersFromConfig() map[string]*DockerRunner {
 			Labels: config.GetStringSlice(fmt.Sprintf("runners.%d.labels", i)),
 		}
 
+		log.Printf("Discovered Docker Runner config '%s', using image '%s' for labels %v", r.Name, r.Image, r.Labels)
 		runners[r.Name] = &r
 	}
 	return runners
