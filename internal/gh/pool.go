@@ -4,13 +4,15 @@ import (
 	"fmt"
 	"log"
 	"sync"
+
+	"github.com/bombfork/gg-runners/internal/config"
 )
 
 type Pool struct {
 	Name       string
 	RunnerType Runner
-	Current    uint
-	Max        uint
+	Current    int
+	Max        int
 	mu         sync.Mutex
 }
 
@@ -40,4 +42,17 @@ func (p *Pool) ScaleDown() error {
 	p.Current -= 1
 	log.Printf("Scaled down pool %s. (%d/%d)", p.Name, p.Current, p.Max)
 	return nil
+}
+
+func PoolsFromConfig(runners map[string]*DockerRunner) map[string]*Pool {
+	var pools = make(map[string]*Pool, 0)
+	for i := range config.Get("pools").([]interface{}) {
+		p := Pool{
+			Name:       config.GetString(fmt.Sprintf("pools.%d.name", i)),
+			Max:        config.GetInt(fmt.Sprintf("pools.%d.max", i)),
+			RunnerType: runners[config.GetString(fmt.Sprintf("pools.%d.runner_type", i))],
+		}
+		pools[p.Name] = &p
+	}
+	return pools
 }

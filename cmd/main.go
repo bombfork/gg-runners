@@ -16,18 +16,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	r := gh.DockerRunner{
-		Image: "docker-runner-amd64-ubuntu24",
-		Labels: []string{
-			"docker",
-		},
-	}
-
-	p := gh.Pool{
-		Name:       "docker",
-		Max:        3,
-		RunnerType: &r,
-	}
+	pools := gh.PoolsFromConfig(gh.DockerRunnersFromConfig())
 
 	listenQueueCh := make(chan struct{})
 
@@ -42,7 +31,7 @@ func main() {
 				for hasMoreJobs {
 					j, ok := jobs.Dequeue()
 					if ok {
-						if err := p.ScaleUp(config.GetString("org_owner"), j.RepositoryName, config.GetString("github_token")); err != nil {
+						if err := pools["docker"].ScaleUp(config.GetString("github.owner"), j.RepositoryName, config.GetString("github.token")); err != nil {
 							jobs.Enqueue(j)
 							time.Sleep(1 * time.Second)
 						}

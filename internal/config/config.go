@@ -1,6 +1,8 @@
 package config
 
 import (
+	"strings"
+
 	"github.com/spf13/viper"
 )
 
@@ -9,12 +11,14 @@ func Init() error {
 	viper.SetConfigType("yaml")
 	viper.AddConfigPath(".")
 	viper.SetEnvPrefix("GG_RUNNERS")
+	viper.AutomaticEnv()
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 
 	if err := viper.ReadInConfig(); err != nil {
 		return err
 	}
 
-	if err := viper.BindEnv("github_token"); err != nil {
+	if err := viper.BindEnv("github.token"); err != nil {
 		return err
 	}
 
@@ -35,4 +39,8 @@ func GetInt(key string) int {
 
 func GetBool(key string) bool {
 	return viper.GetBool(key)
+}
+
+func GetStringSlice(key string) []string {
+	return viper.GetStringSlice(key)
 }
