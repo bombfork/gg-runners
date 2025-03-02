@@ -42,11 +42,13 @@ func (p *OrgPool) ScaleDown() error {
 		return nil
 	}
 	p.Current -= 1
+	p.mu.Unlock()
 	if p.Current < p.Min {
-		defer p.ScaleUp()
+		if err := p.ScaleUp(); err != nil {
+			return err
+		}
 	}
 	log.Printf("Scaled down org pool %s. (%d/%d)", p.Name, p.Current, p.Max)
-	p.mu.Unlock()
 	return nil
 }
 
@@ -67,7 +69,10 @@ func OrgPoolsFromConfig(runners map[string]*DockerRunner) map[string]*OrgPool {
 			needsScaleUp := true
 			for needsScaleUp {
 				if p.Current < p.Min {
-					p.ScaleUp()
+					if err := p.ScaleUp(); err != nil {
+						log.Printf("Couldn't scale up org pool '%s' on initialization. Giving up.", p.Name)
+						needsScaleUp = false
+					}
 				} else {
 					needsScaleUp = false
 				}
