@@ -7,24 +7,24 @@ import (
 	"github.com/bombfork/gg-runners/internal/testutils"
 )
 
-// MockRunner is a mock implementation of the Runner interface for testing
-type MockRunner struct {
+// MockRepoRunner is a mock implementation of the Runner interface for testing
+type MockRepoRunner struct {
 	shouldFail bool
 }
 
-func (m *MockRunner) CreateInRepo(pool *RepoPool) error {
+func (m *MockRepoRunner) CreateInRepo(pool *RepoPool) error {
 	if m.shouldFail {
 		return errors.New("failed to create runner")
 	}
 	return nil
 }
 
-func (m *MockRunner) CreateInOrg(pool *OrgPool) error {
+func (m *MockRepoRunner) CreateInOrg(pool *OrgPool) error {
 	return errors.New("RepoPools shouldn't create Org Runners")
 }
 
-func TestScaleUp_Success(t *testing.T) {
-	runner := &MockRunner{}
+func TestRepoScaleUp_Success(t *testing.T) {
+	runner := &MockRepoRunner{}
 	pool := &RepoPool{
 		Name:       "test-pool",
 		Owner:      "test-owner",
@@ -44,8 +44,8 @@ func TestScaleUp_Success(t *testing.T) {
 	}
 }
 
-func TestScaleUp_MaxCapacity(t *testing.T) {
-	runner := &MockRunner{}
+func TestRepoScaleUp_MaxCapacity(t *testing.T) {
+	runner := &MockRepoRunner{}
 	pool := &RepoPool{
 		Name:       "test-pool",
 		Owner:      "test-owner",
@@ -65,8 +65,8 @@ func TestScaleUp_MaxCapacity(t *testing.T) {
 	}
 }
 
-func TestScaleUp_CreateFailure(t *testing.T) {
-	runner := &MockRunner{shouldFail: true}
+func TestRepoScaleUp_CreateFailure(t *testing.T) {
+	runner := &MockRepoRunner{shouldFail: true}
 	pool := &RepoPool{
 		Name:       "test-pool",
 		Owner:      "test-owner",
@@ -86,8 +86,8 @@ func TestScaleUp_CreateFailure(t *testing.T) {
 	}
 }
 
-func TestScaleDown_Success(t *testing.T) {
-	runner := &MockRunner{}
+func TestRepoScaleDown_Success(t *testing.T) {
+	runner := &MockRepoRunner{}
 	pool := &RepoPool{
 		Name:       "test-pool",
 		Owner:      "test-owner",
@@ -107,8 +107,8 @@ func TestScaleDown_Success(t *testing.T) {
 	}
 }
 
-func TestScaleDown_EmptyPool(t *testing.T) {
-	runner := &MockRunner{}
+func TestRepoScaleDown_EmptyRepoPool(t *testing.T) {
+	runner := &MockRepoRunner{}
 	pool := &RepoPool{
 		Name:       "test-pool",
 		Owner:      "test-owner",
@@ -128,7 +128,7 @@ func TestScaleDown_EmptyPool(t *testing.T) {
 	}
 }
 
-func TestPoolsFromConfig(t *testing.T) {
+func TestRepoPoolsFromConfig(t *testing.T) {
 	// Set up a temporary config file for testing
 	configContent := `
 repo_pools:
@@ -157,7 +157,7 @@ repo_pools:
 	}
 }
 
-func TestPoolsFromConfigMissingRunnerType(t *testing.T) {
+func TestRepoPoolsFromConfigMissingRunnerType(t *testing.T) {
 	// Set up a temporary config file for testing
 	configContent := `
 repo_pools:
