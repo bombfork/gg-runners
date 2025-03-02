@@ -4,7 +4,10 @@ import (
 	"log"
 	"os"
 
+	"github.com/docker/docker/client"
+
 	"github.com/bombfork/gg-runners/internal/config"
+	"github.com/bombfork/gg-runners/internal/docker"
 	"github.com/bombfork/gg-runners/internal/gh"
 	"github.com/bombfork/gg-runners/internal/jobs"
 	"github.com/bombfork/gg-runners/internal/server"
@@ -15,8 +18,16 @@ func main() {
 		log.Fatal(err)
 	}
 
+	// Create a new Docker client
+	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
+	if err != nil {
+		log.Fatalf("Could not initialize docker client Error : %v", err)
+		os.Exit(1)
+	}
+	dockerCli := docker.DockerClient{Cli: cli}
+
 	log.Println("Reading Pools and Runners from config.")
-	pools := gh.PoolsFromConfig(gh.DockerRunnersFromConfig())
+	pools := gh.PoolsFromConfig(gh.DockerRunnersFromConfig(&dockerCli))
 
 	log.Println("Listening for jobs.")
 	listenQueueCh := make(chan struct{})

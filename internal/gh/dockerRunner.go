@@ -7,25 +7,20 @@ import (
 	"strings"
 
 	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/client"
 
 	"github.com/bombfork/gg-runners/internal/config"
+	"github.com/bombfork/gg-runners/internal/docker"
 )
 
 type DockerRunner struct {
 	Name   string
 	Labels []string
 	Image  string
+	Client docker.Client
 }
 
 func (r *DockerRunner) Create(pool *Pool, owner, repo, token string) error {
 	ctx := context.Background()
-
-	// Create a new Docker client
-	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
-	if err != nil {
-		return err
-	}
 
 	// Define the container configuration
 	containerConfig := &container.Config{
@@ -45,19 +40,19 @@ func (r *DockerRunner) Create(pool *Pool, owner, repo, token string) error {
 	}
 
 	// Create the container
-	resp, err := cli.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, "")
+	resp, err := r.Client.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, "")
 	if err != nil {
 		return err
 	}
 
 	// Start the container
-	if err := cli.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
+	if err := r.Client.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
 		return err
 	}
 
 	log.Printf("Container %s started\n", resp.ID)
 	go func() {
-		statusCode, err := waitForContainer(ctx, cli, resp.ID)
+		statusCode, err := waitForContainer(ctx, r.Client, resp.ID)
 		if err != nil {
 			log.Fatalf("Error waiting for container: %v", err)
 		}
@@ -70,7 +65,7 @@ func (r *DockerRunner) Create(pool *Pool, owner, repo, token string) error {
 	return nil
 }
 
-func waitForContainer(ctx context.Context, cli *client.Client, containerID string) (int64, error) {
+func waitForContainer(ctx context.Context, cli docker.Client, containerID string) (int64, error) {
 	statusCh, errCh := cli.ContainerWait(ctx, containerID, container.WaitConditionRemoved)
 	select {
 	case err := <-errCh:
@@ -83,17 +78,22 @@ func waitForContainer(ctx context.Context, cli *client.Client, containerID strin
 	return 0, nil
 }
 
-func DockerRunnersFromConfig() map[string]*DockerRunner {
+func DockerRunnersFromConfig(cli docker.Client) map[string]*DockerRunner {
 	var runners = make(map[string]*DockerRunner, 0)
-	for i := range config.Get("runners").([]interface{}) {
-		r := DockerRunner{
-			Name:   config.GetString(fmt.Sprintf("runners.%d.name", i)),
-			Image:  config.GetString(fmt.Sprintf("runners.%d.image", i)),
-			Labels: config.GetStringSlice(fmt.Sprintf("runners.%d.labels", i)),
+	runnersCfg, ok := config.Get("runners").([]interface{})
+	if ok {
+		for i := range runnersCfg {
+			r := DockerRunner{
+				Name:   config.GetString(fmt.Sprintf("runners.%d.name", i)),
+				Image:  config.GetString(fmt.Sprintf("runners.%d.image", i)),
+				Labels: config.GetStringSlice(fmt.Sprintf("runners.%d.labels", i)),
+				Client: cli,
+			}
+
+			log.Printf("Discovered Docker Runner config '%s', using image '%s' for labels %v", r.Name, r.Image, r.Labels)
+			runners[r.Name] = &r
 		}
 
-		log.Printf("Discovered Docker Runner config '%s', using image '%s' for labels %v", r.Name, r.Image, r.Labels)
-		runners[r.Name] = &r
 	}
 	return runners
 }

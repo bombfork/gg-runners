@@ -21,7 +21,7 @@ run = 'find . -name "*.go" -exec go fmt {} \;'
 
 [tasks.format-diff]
 description = "format git diff"
-run = "for f in $(git diff --name-only origin/main | grep .go); do go fmt ${f}; done"
+run = 'for f in $(git diff --name-only origin/main | grep .go); do [[ -f ${f} ]] && go fmt ${f} || echo "ignoring removed file ${f}"; done'
 
 [tasks.lint]
 description = "lint"

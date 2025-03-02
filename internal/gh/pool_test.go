@@ -2,13 +2,9 @@ package gh
 
 import (
 	"errors"
-	"os"
-	"path/filepath"
 	"testing"
 
-	"github.com/spf13/viper"
-
-	"github.com/bombfork/gg-runners/internal/config"
+	"github.com/bombfork/gg-runners/internal/testutils"
 )
 
 // MockRunner is a mock implementation of the Runner interface for testing
@@ -114,16 +110,6 @@ func TestScaleDown_EmptyPool(t *testing.T) {
 }
 
 func TestPoolsFromConfig(t *testing.T) {
-	// Create a temporary directory for the config file
-	tempDir, err := os.MkdirTemp("", "config_test")
-	if err != nil {
-		t.Fatalf("Failed to create temp directory: %v", err)
-	}
-	defer os.RemoveAll(tempDir) // Clean up the temp directory
-
-	// Create the config file path
-	configFilePath := filepath.Join(tempDir, "config.yaml")
-
 	// Set up a temporary config file for testing
 	configContent := `
 pools:
@@ -131,18 +117,9 @@ pools:
     max: 2
     runner_type: mock_runner
 `
-
-	// Write the config content to the temp file
-	if err := os.WriteFile(configFilePath, []byte(configContent), 0644); err != nil {
-		t.Fatalf("Failed to write to temp config file: %v", err)
-	}
-
-	// Set the config path to the temp dir
-	viper.AddConfigPath(tempDir)
-
-	// Initialize the config
-	if err := config.Init(); err != nil {
-		t.Fatalf("Expected no error, got %v", err)
+	err := testutils.InitTestconfig(t, configContent)
+	if err != nil {
+		t.Fatalf("Failed to init test config")
 	}
 
 	runners := map[string]*DockerRunner{
@@ -159,16 +136,6 @@ pools:
 }
 
 func TestPoolsFromConfigMissingRunnerType(t *testing.T) {
-	// Create a temporary directory for the config file
-	tempDir, err := os.MkdirTemp("", "config_test")
-	if err != nil {
-		t.Fatalf("Failed to create temp directory: %v", err)
-	}
-	defer os.RemoveAll(tempDir) // Clean up the temp directory
-
-	// Create the config file path
-	configFilePath := filepath.Join(tempDir, "config.yaml")
-
 	// Set up a temporary config file for testing
 	configContent := `
 pools:
@@ -176,18 +143,9 @@ pools:
     max: 2
     runner_type: missing_runner
 `
-
-	// Write the config content to the temp file
-	if err := os.WriteFile(configFilePath, []byte(configContent), 0644); err != nil {
-		t.Fatalf("Failed to write to temp config file: %v", err)
-	}
-
-	// Set the config path to the temp dir
-	viper.AddConfigPath(tempDir)
-
-	// Initialize the config
-	if err := config.Init(); err != nil {
-		t.Fatalf("Expected no error, got %v", err)
+	err := testutils.InitTestconfig(t, configContent)
+	if err != nil {
+		t.Fatalf("Failed to init test config")
 	}
 
 	runners := map[string]*DockerRunner{
