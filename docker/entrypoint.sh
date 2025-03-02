@@ -5,8 +5,10 @@ eval "$(/usr/local/bin/mise activate bash)"
 
 echo "Adding runner"
 
-RUNNER_SUFFIX=$(mktemp -u XXXXX | tr '[:upper:]' '[:lower:]')
-RUNNER_NAME="docker-${RUNNER_SUFFIX}"
+if [[ -z "${RUNNER_NAME}" ]]; then
+  RUNNER_SUFFIX=$(mktemp -u XXXXX | tr '[:upper:]' '[:lower:]')
+  RUNNER_NAME="docker-${RUNNER_SUFFIX}"
+fi
 
 cd /home/docker/actions-runner || exit 1
 

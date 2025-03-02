@@ -24,29 +24,29 @@ func (p *RepoPool) ScaleUp() error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.Current >= p.Max {
-		log.Printf("Cannot Scale up Pool '%s' because it has no room left. (%d/%d)", p.Name, p.Current, p.Max)
+		log.Printf("Cannot Scale up repo pool '%s' because it has no room left. (%d/%d)", p.Name, p.Current, p.Max)
 		return fmt.Errorf("Pool %s is at max capacity and cannot scale up.", p.Name)
 	}
 	if err := p.RunnerType.CreateInRepo(p); err != nil {
-		log.Printf("Pool %s couldn't scale up : %v", p.Name, err)
+		log.Printf("Repo pool %s couldn't scale up : %v", p.Name, err)
 		return err
 	}
 	p.Current += 1
-	log.Printf("Scaled up pool %s. (%d/%d)", p.Name, p.Current, p.Max)
+	log.Printf("Scaled up repo pool %s. (%d/%d)", p.Name, p.Current, p.Max)
 	return nil
 }
 
 func (p *RepoPool) ScaleDown() error {
 	p.mu.Lock()
 	if p.Current == 0 {
-		log.Printf("Cannot Scale down Pool '%s' because it is currently empty. (%d/%d)", p.Name, p.Current, p.Max)
+		log.Printf("Cannot scale down repo pool '%s' because it is currently empty. (%d/%d)", p.Name, p.Current, p.Max)
 		return nil
 	}
 	p.Current -= 1
 	if p.Current < p.Min {
 		defer p.ScaleUp()
 	}
-	log.Printf("Scaled down pool %s. (%d/%d)", p.Name, p.Current, p.Max)
+	log.Printf("Scaled down repo pool %s. (%d/%d)", p.Name, p.Current, p.Max)
 	p.mu.Unlock()
 	return nil
 }

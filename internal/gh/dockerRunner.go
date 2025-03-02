@@ -6,6 +6,7 @@ import (
 	"log"
 	"strings"
 
+	"github.com/dchest/uniuri"
 	"github.com/docker/docker/api/types/container"
 
 	"github.com/bombfork/gg-runners/internal/config"
@@ -22,6 +23,8 @@ type DockerRunner struct {
 func (r *DockerRunner) CreateInRepo(pool *RepoPool) error {
 	ctx := context.Background()
 
+	containerName := fmt.Sprintf("docker-%s", strings.ToLower(uniuri.NewLen(5)))
+
 	// Define the container configuration
 	containerConfig := &container.Config{
 		Image: r.Image,
@@ -30,6 +33,7 @@ func (r *DockerRunner) CreateInRepo(pool *RepoPool) error {
 			fmt.Sprintf("GH_REPOSITORY=%s", pool.Repo),
 			fmt.Sprintf("GH_TOKEN=%s", pool.Token),
 			fmt.Sprintf("GH_LABELS=%s", strings.Join(r.Labels, ",")),
+			fmt.Sprintf("RUNNER_NAME=%s", containerName),
 		},
 		Cmd: []string{"/entrypoint.sh"},
 	}
@@ -40,7 +44,7 @@ func (r *DockerRunner) CreateInRepo(pool *RepoPool) error {
 	}
 
 	// Create the container
-	resp, err := r.Client.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, "")
+	resp, err := r.Client.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, containerName)
 	if err != nil {
 		return err
 	}
