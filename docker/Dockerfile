@@ -11,7 +11,7 @@ LABEL GitHub="https://github.com/bombfork"
 LABEL BaseImage="ubuntu:24.04"
 LABEL RunnerVersion=${RUNNER_VERSION}
 
-# update the base packages + add a non-sudo user
+# add a non-sudo user
 RUN useradd -m docker
 
 # install the packages and dependencies along with jq so we can parse JSON (add additional packages as necessary)
@@ -53,7 +53,7 @@ RUN sudo -u docker bash -c "mise use -g jq"
 RUN sudo -u docker bash -c "mise use -g yq"
 
 # add over the entrypoint.sh script
-ADD entrypoint_repo.sh entrypoint.sh
+ADD entrypoint.sh entrypoint.sh
 
 # make the script executable
 RUN chmod +x entrypoint.sh

@@ -1,5 +1,6 @@
 package gh
 
 type Runner interface {
-	Create(pool *Pool, owner, repo, token string) error
+	CreateInRepo(pool *RepoPool) error
+	CreateInOrg(pool *OrgPool) error
 }
