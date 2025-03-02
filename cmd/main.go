@@ -27,11 +27,13 @@ func main() {
 	dockerCli := docker.DockerClient{Cli: cli}
 
 	log.Println("Reading Pools and Runners from config.")
-	pools := gh.RepoPoolsFromConfig(gh.DockerRunnersFromConfig(&dockerCli))
+	runners := gh.DockerRunnersFromConfig(&dockerCli)
+	repoPools := gh.RepoPoolsFromConfig(runners)
+	orgPools := gh.OrgPoolsFromConfig(runners)
 
 	log.Println("Listening for jobs.")
 	listenQueueCh := make(chan struct{})
-	jobs.Listen(pools, listenQueueCh)
+	jobs.Listen(repoPools, orgPools, listenQueueCh)
 
 	if err := server.Run(config.GetInt("server.port"), config.GetString("tls.crt_file"), config.GetString("tls.key_file")); err != nil {
 		log.Fatalf("Server Error : %v", err)

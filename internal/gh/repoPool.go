@@ -66,7 +66,7 @@ func RepoPoolsFromConfig(runners map[string]*DockerRunner) map[string]*RepoPool 
 				RunnerType: runners[runnerTypeName],
 			}
 
-			log.Printf("Discovered Pool '%s' with '%d' max runners of type '%s'", p.Name, p.Max, runnerTypeName)
+			log.Printf("Discovered RepoPool '%s' with '%d' max runners of type '%s'", p.Name, p.Max, runnerTypeName)
 			needsScaleUp := true
 			for needsScaleUp {
 				if p.Current < p.Min {
