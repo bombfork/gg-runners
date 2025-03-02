@@ -27,7 +27,7 @@ func main() {
 	dockerCli := docker.DockerClient{Cli: cli}
 
 	log.Println("Reading Pools and Runners from config.")
-	pools := gh.PoolsFromConfig(gh.DockerRunnersFromConfig(&dockerCli))
+	pools := gh.RepoPoolsFromConfig(gh.DockerRunnersFromConfig(&dockerCli))
 
 	log.Println("Listening for jobs.")
 	listenQueueCh := make(chan struct{})

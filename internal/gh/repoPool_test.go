@@ -12,23 +12,30 @@ type MockRunner struct {
 	shouldFail bool
 }
 
-func (m *MockRunner) Create(pool *Pool, owner, repo, token string) error {
+func (m *MockRunner) CreateInRepo(pool *RepoPool) error {
 	if m.shouldFail {
 		return errors.New("failed to create runner")
 	}
 	return nil
 }
 
+func (m *MockRunner) CreateInOrg(pool *OrgPool) error {
+	return errors.New("RepoPools shouldn't create Org Runners")
+}
+
 func TestScaleUp_Success(t *testing.T) {
 	runner := &MockRunner{}
-	pool := &Pool{
+	pool := &RepoPool{
 		Name:       "test-pool",
+		Owner:      "test-owner",
+		Repo:       "test-repo",
 		RunnerType: runner,
 		Current:    0,
 		Max:        2,
+		Min:        0,
 	}
 
-	err := pool.ScaleUp("owner", "repo", "token")
+	err := pool.ScaleUp()
 	if err != nil {
 		t.Fatalf("Expected no error, got %v", err)
 	}
@@ -39,14 +46,17 @@ func TestScaleUp_Success(t *testing.T) {
 
 func TestScaleUp_MaxCapacity(t *testing.T) {
 	runner := &MockRunner{}
-	pool := &Pool{
+	pool := &RepoPool{
 		Name:       "test-pool",
+		Owner:      "test-owner",
+		Repo:       "test-repo",
 		RunnerType: runner,
 		Current:    2,
 		Max:        2,
+		Min:        0,
 	}
 
-	err := pool.ScaleUp("owner", "repo", "token")
+	err := pool.ScaleUp()
 	if err == nil {
 		t.Fatal("Expected an error, got none")
 	}
@@ -57,14 +67,17 @@ func TestScaleUp_MaxCapacity(t *testing.T) {
 
 func TestScaleUp_CreateFailure(t *testing.T) {
 	runner := &MockRunner{shouldFail: true}
-	pool := &Pool{
+	pool := &RepoPool{
 		Name:       "test-pool",
+		Owner:      "test-owner",
+		Repo:       "test-repo",
 		RunnerType: runner,
 		Current:    0,
 		Max:        2,
+		Min:        0,
 	}
 
-	err := pool.ScaleUp("owner", "repo", "token")
+	err := pool.ScaleUp()
 	if err == nil {
 		t.Fatal("Expected an error, got none")
 	}
@@ -75,11 +88,14 @@ func TestScaleUp_CreateFailure(t *testing.T) {
 
 func TestScaleDown_Success(t *testing.T) {
 	runner := &MockRunner{}
-	pool := &Pool{
+	pool := &RepoPool{
 		Name:       "test-pool",
+		Owner:      "test-owner",
+		Repo:       "test-repo",
 		RunnerType: runner,
-		Current:    1,
+		Current:    0,
 		Max:        2,
+		Min:        0,
 	}
 
 	err := pool.ScaleDown()
@@ -93,11 +109,14 @@ func TestScaleDown_Success(t *testing.T) {
 
 func TestScaleDown_EmptyPool(t *testing.T) {
 	runner := &MockRunner{}
-	pool := &Pool{
+	pool := &RepoPool{
 		Name:       "test-pool",
+		Owner:      "test-owner",
+		Repo:       "test-repo",
 		RunnerType: runner,
 		Current:    0,
 		Max:        2,
+		Min:        0,
 	}
 
 	err := pool.ScaleDown()
@@ -112,8 +131,11 @@ func TestScaleDown_EmptyPool(t *testing.T) {
 func TestPoolsFromConfig(t *testing.T) {
 	// Set up a temporary config file for testing
 	configContent := `
-pools:
+repo_pools:
   - name: test-pool
+    owner: test-owner
+    repo: test-repo
+    min: 0
     max: 2
     runner_type: mock_runner
 `
@@ -126,7 +148,7 @@ pools:
 		"mock_runner": {},
 	}
 
-	pools := PoolsFromConfig(runners)
+	pools := RepoPoolsFromConfig(runners)
 	if len(pools) != 1 {
 		t.Fatalf("Expected 1 pool, got %d", len(pools))
 	}
@@ -138,8 +160,11 @@ pools:
 func TestPoolsFromConfigMissingRunnerType(t *testing.T) {
 	// Set up a temporary config file for testing
 	configContent := `
-pools:
+repo_pools:
   - name: test-pool
+    owner: test-owner
+    repo: test-repo
+    min: 0
     max: 2
     runner_type: missing_runner
 `
@@ -152,7 +177,7 @@ pools:
 		"mock_runner": {},
 	}
 
-	pools := PoolsFromConfig(runners)
+	pools := RepoPoolsFromConfig(runners)
 	if len(pools) != 0 {
 		t.Fatalf("Expected 0 pool, got %d", len(pools))
 	}

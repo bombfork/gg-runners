@@ -19,16 +19,16 @@ type DockerRunner struct {
 	Client docker.Client
 }
 
-func (r *DockerRunner) Create(pool *Pool, owner, repo, token string) error {
+func (r *DockerRunner) CreateInRepo(pool *RepoPool) error {
 	ctx := context.Background()
 
 	// Define the container configuration
 	containerConfig := &container.Config{
 		Image: r.Image,
 		Env: []string{
-			fmt.Sprintf("GH_OWNER=%s", owner),
-			fmt.Sprintf("GH_REPOSITORY=%s", repo),
-			fmt.Sprintf("GH_TOKEN=%s", token),
+			fmt.Sprintf("GH_OWNER=%s", pool.Owner),
+			fmt.Sprintf("GH_REPOSITORY=%s", pool.Repo),
+			fmt.Sprintf("GH_TOKEN=%s", pool.Token),
 			fmt.Sprintf("GH_LABELS=%s", strings.Join(r.Labels, ",")),
 		},
 		Cmd: []string{"/entrypoint.sh"},
@@ -58,7 +58,52 @@ func (r *DockerRunner) Create(pool *Pool, owner, repo, token string) error {
 		}
 
 		if err = pool.ScaleDown(); err != nil {
-			log.Fatalf("Error scaling down pool %s : %v", pool.Name, err)
+			log.Fatalf("Error scaling down pool %s: %v", pool.Name, err)
+		}
+		log.Printf("Container exited with status code: %d\n", statusCode)
+	}()
+	return nil
+}
+
+func (r *DockerRunner) CreateInOrg(pool *OrgPool) error {
+	ctx := context.Background()
+
+	// Define the container configuration
+	containerConfig := &container.Config{
+		Image: r.Image,
+		Env: []string{
+			fmt.Sprintf("GH_OWNER=%s", pool.Owner),
+			fmt.Sprintf("GH_TOKEN=%s", pool.Token),
+			fmt.Sprintf("GH_LABELS=%s", strings.Join(r.Labels, ",")),
+		},
+		Cmd: []string{"/entrypoint.sh"},
+	}
+
+	// Create the host configuration
+	hostConfig := &container.HostConfig{
+		AutoRemove: true,
+	}
+
+	// Create the container
+	resp, err := r.Client.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, "")
+	if err != nil {
+		return err
+	}
+
+	// Start the container
+	if err := r.Client.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
+		return err
+	}
+
+	log.Printf("Container %s started\n", resp.ID)
+	go func() {
+		statusCode, err := waitForContainer(ctx, r.Client, resp.ID)
+		if err != nil {
+			log.Fatalf("Error waiting for container: %v", err)
+		}
+
+		if err = pool.ScaleDown(); err != nil {
+			log.Fatalf("Error scaling down pool %s: %v", pool.Name, err)
 		}
 		log.Printf("Container exited with status code: %d\n", statusCode)
 	}()

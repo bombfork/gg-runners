@@ -12,7 +12,7 @@ import (
 	"github.com/bombfork/gg-runners/internal/testutils"
 )
 
-func TestDockerRunner_Create(t *testing.T) {
+func TestDockerRunner_CreateInRepo(t *testing.T) {
 	t.Run("successful container creation and start", func(t *testing.T) {
 		mockClient := &docker.DockerClientMock{}
 		mockClient.On("ContainerCreate", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil)
@@ -26,8 +26,8 @@ func TestDockerRunner_Create(t *testing.T) {
 			Client: mockClient,
 		}
 
-		pool := &Pool{Name: "test-pool"}
-		err := runner.Create(pool, "test-owner", "test-repo", "test-token")
+		pool := &RepoPool{Name: "test-pool"}
+		err := runner.CreateInRepo(pool)
 		assert.NoError(t, err)
 
 		mockClient.AssertCalled(t, "ContainerCreate", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
@@ -45,8 +45,8 @@ func TestDockerRunner_Create(t *testing.T) {
 			Client: mockClient,
 		}
 
-		pool := &Pool{Name: "test-pool"}
-		err := runner.Create(pool, "test-owner", "test-repo", "test-token")
+		pool := &RepoPool{Name: "test-pool"}
+		err := runner.CreateInRepo(pool)
 		assert.Error(t, err)
 
 		mockClient.AssertExpectations(t)

@@ -1,0 +1,81 @@
+package gh
+
+import (
+	"fmt"
+	"log"
+	"sync"
+
+	"github.com/bombfork/gg-runners/internal/config"
+)
+
+type OrgPool struct {
+	Name       string
+	Owner      string
+	RunnerType Runner
+	Current    int
+	Token      string
+	Min        int
+	Max        int
+	mu         sync.Mutex
+}
+
+func (p *OrgPool) ScaleUp() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.Current >= p.Max {
+		log.Printf("Cannot Scale up OrgPool '%s' because it has no room left. (%d/%d)", p.Name, p.Current, p.Max)
+		return fmt.Errorf("Pool %s is at max capacity and cannot scale up.", p.Name)
+	}
+	if err := p.RunnerType.CreateInOrg(p); err != nil {
+		log.Printf("Pool %s couldn't scale up : %v", p.Name, err)
+		return err
+	}
+	p.Current += 1
+	log.Printf("Scaled up pool %s. (%d/%d)", p.Name, p.Current, p.Max)
+	return nil
+}
+
+func (p *OrgPool) ScaleDown() error {
+	p.mu.Lock()
+	if p.Current == 0 {
+		log.Printf("Cannot Scale down Pool '%s' because it is currently empty. (%d/%d)", p.Name, p.Current, p.Max)
+		return nil
+	}
+	p.Current -= 1
+	if p.Current < p.Min {
+		defer p.ScaleUp()
+	}
+	log.Printf("Scaled down pool %s. (%d/%d)", p.Name, p.Current, p.Max)
+	p.mu.Unlock()
+	return nil
+}
+
+func OrgPoolsFromConfig(runners map[string]*DockerRunner) map[string]*OrgPool {
+	var pools = make(map[string]*OrgPool, 0)
+	for i := range config.Get("org_ools").([]interface{}) {
+		runnerTypeName := config.GetString(fmt.Sprintf("org_ools.%d.runner_type", i))
+		if _, ok := runners[runnerTypeName]; ok {
+			p := OrgPool{
+				Name:       config.GetString(fmt.Sprintf("org_ools.%d.name", i)),
+				Owner:      config.GetString(fmt.Sprintf("org_ools.%d.owner", i)),
+				Token:      config.GetString("github.token"),
+				Min:        config.GetInt(fmt.Sprintf("org_ools.%d.min", i)),
+				Max:        config.GetInt(fmt.Sprintf("org_ools.%d.max", i)),
+				RunnerType: runners[runnerTypeName],
+			}
+			log.Printf("Discovered OrgPool '%s' with '%d' max runners of type '%s'", p.Name, p.Max, runnerTypeName)
+			needsScaleUp := true
+			for needsScaleUp {
+				if p.Current < p.Min {
+					p.ScaleUp()
+				} else {
+					needsScaleUp = false
+				}
+			}
+			pools[p.Name] = &p
+		} else {
+			log.Printf("Runner type '%s' is missing from config.", runnerTypeName)
+		}
+	}
+	return pools
+}
