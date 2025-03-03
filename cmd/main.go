@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
 
@@ -17,7 +18,7 @@ func main() {
 	if err := config.Init(); err != nil {
 		log.Fatal(err)
 	}
-
+	fmt.Println("TOTO")
 	// Create a new Docker client
 	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
 	if err != nil {
