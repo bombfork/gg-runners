@@ -18,7 +18,7 @@ func main() {
 	if err := config.Init(); err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("TOTO")
+	fmt.Println("TITO")
 	// Create a new Docker client
 	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
 	if err != nil {
