@@ -8,13 +8,14 @@ import (
 
 	"github.com/bombfork/gg-runners/internal/config"
 	"github.com/bombfork/gg-runners/internal/docker"
-	"github.com/bombfork/gg-runners/internal/gh"
 	"github.com/bombfork/gg-runners/internal/jobs"
+	"github.com/bombfork/gg-runners/internal/pools"
+	"github.com/bombfork/gg-runners/internal/runners"
 	"github.com/bombfork/gg-runners/internal/server"
 )
 
 func main() {
-	if err := config.Init(); err != nil {
+	if err := config.Init("."); err != nil {
 		log.Fatal(err)
 	}
 
@@ -27,13 +28,12 @@ func main() {
 	dockerCli := docker.DockerClient{Cli: cli}
 
 	log.Println("Reading Pools and Runners from config.")
-	runners := gh.DockerRunnersFromConfig(&dockerCli)
-	repoPools := gh.RepoPoolsFromConfig(runners)
-	orgPools := gh.OrgPoolsFromConfig(runners)
+	runners := runners.DockerRunnersFromConfig(&dockerCli)
+	pools.InitPoolsFromConfig(runners)
 
 	log.Println("Listening for jobs.")
 	listenQueueCh := make(chan struct{})
-	jobs.Listen(repoPools, orgPools, listenQueueCh)
+	jobs.Listen(listenQueueCh)
 
 	if err := server.Run(config.GetInt("server.port"), config.GetString("tls.crt_file"), config.GetString("tls.key_file")); err != nil {
 		log.Fatalf("Server Error : %v", err)

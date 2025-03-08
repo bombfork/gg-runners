@@ -5,12 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/spf13/viper"
-
 	"github.com/bombfork/gg-runners/internal/config"
 )
 
-func InitTestconfig(t *testing.T, configContent string) error {
+func InitTestconfig(t *testing.T, configContent string) {
 	// Create a temporary directory for the config file
 	tempDir := t.TempDir()
 
@@ -19,16 +17,15 @@ func InitTestconfig(t *testing.T, configContent string) error {
 
 	// Write the config content to the temp file
 	if err := os.WriteFile(configFilePath, []byte(configContent), 0644); err != nil {
-		return err
+		t.Fatal(err)
 	}
 
-	// Set the config path to the temp dir
-	viper.AddConfigPath(tempDir)
+	if err := os.Setenv("GG_RUNNERS_GITHUB_TOKEN", "ghp_1234abcd"); err != nil {
+		t.Fatal("Couldn't set fake GG_RUNNERS_GITHUB_TOKEN env var")
+	}
 
 	// Initialize the config
-	if err := config.Init(); err != nil {
-		return err
+	if err := config.Init(tempDir); err != nil {
+		t.Fatal(err)
 	}
-
-	return nil
 }

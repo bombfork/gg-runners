@@ -6,10 +6,10 @@ import (
 	"github.com/spf13/viper"
 )
 
-func Init() error {
+func Init(path string) error {
 	viper.SetConfigName("config")
 	viper.SetConfigType("yaml")
-	viper.AddConfigPath(".")
+	viper.AddConfigPath(path)
 	viper.SetEnvPrefix("GG_RUNNERS")
 	viper.AutomaticEnv()
 	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
