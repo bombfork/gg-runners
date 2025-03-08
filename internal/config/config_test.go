@@ -9,33 +9,28 @@ import (
 )
 
 func TestInit(t *testing.T) {
-	// Create a temporary directory for the config file
-	tempDir, err := os.MkdirTemp("", "config_test")
-	if err != nil {
-		t.Fatalf("Failed to create temp directory: %v", err)
-	}
-	defer os.RemoveAll(tempDir) // Clean up the temp directory
-
-	// Create the config file path
-	configFilePath := filepath.Join(tempDir, "config.yaml")
-
-	// Set up a temporary config file for testing
 	configContent := `
 github:
   owner: test_owner
 `
+	// Create a temporary directory for the config file
+	tempDir := t.TempDir()
+
+	// Create the config file path
+	configFilePath := filepath.Join(tempDir, "config.yaml")
 
 	// Write the config content to the temp file
 	if err := os.WriteFile(configFilePath, []byte(configContent), 0644); err != nil {
-		t.Fatalf("Failed to write to temp config file: %v", err)
+		t.Fatal(err)
 	}
 
-	// Set the config path to the temp dir
-	viper.AddConfigPath(tempDir)
+	if err := os.Setenv("GG_RUNNERS_GITHUB_TOKEN", "ghp_1234abcd"); err != nil {
+		t.Fatal("Couldn't set fake GG_RUNNERS_GITHUB_TOKEN env var")
+	}
 
 	// Initialize the config
-	if err := Init(); err != nil {
-		t.Fatalf("Expected no error, got %v", err)
+	if err := Init(tempDir); err != nil {
+		t.Fatal(err)
 	}
 
 	// Check if the token is set correctly
