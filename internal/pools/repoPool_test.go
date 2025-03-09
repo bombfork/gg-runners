@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/bombfork/gg-runners/internal/testutils/mocks"
 )
@@ -34,7 +35,7 @@ func TestRepoPoolStruct(t *testing.T) {
 
 func TestRepoScaleUp_Success(t *testing.T) {
 	runner := &mocks.RunnerMock{}
-	runner.On("CreateInRepo", "test-pool").Return(nil)
+	runner.On("CreateInRepo", mock.Anything, mock.Anything, mock.Anything).Return(nil, func() {})
 	pool := &RepoPoolImpl{
 		name:       "test-pool",
 		owner:      "test-owner",
@@ -71,7 +72,7 @@ func TestRepoScaleUp_MaxCapacity(t *testing.T) {
 
 func TestRepoScaleUp_CreateFailure(t *testing.T) {
 	runner := &mocks.RunnerMock{}
-	runner.On("CreateInRepo", "test-pool").Return(errors.New("Couldn't create runner in repo"))
+	runner.On("CreateInRepo", mock.Anything, mock.Anything, mock.Anything).Return(errors.New("Couldn't create runner in repo"), func() {})
 	pool := &RepoPoolImpl{
 		name:       "test-pool",
 		owner:      "test-owner",
@@ -108,7 +109,7 @@ func TestRepoScaleDown_Success(t *testing.T) {
 
 func TestRepoScaleDown_BelowMin(t *testing.T) {
 	runner := &mocks.RunnerMock{}
-	runner.On("CreateInRepo", "test-pool").Return(nil)
+	runner.On("CreateInRepo", mock.Anything, mock.Anything, mock.Anything).Return(nil, func() {})
 	pool := &RepoPoolImpl{
 		name:       "test-pool",
 		owner:      "test-owner",
@@ -127,7 +128,7 @@ func TestRepoScaleDown_BelowMin(t *testing.T) {
 
 func TestRepoScaleDown_BelowMinError(t *testing.T) {
 	runner := &mocks.RunnerMock{}
-	runner.On("CreateInRepo", "test-pool").Return(errors.New("Couldn't scale up."))
+	runner.On("CreateInRepo", mock.Anything, mock.Anything, mock.Anything).Return(errors.New("Couldn't scale up."), func() {})
 	pool := &RepoPoolImpl{
 		name:       "test-pool",
 		owner:      "test-owner",

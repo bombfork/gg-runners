@@ -31,13 +31,8 @@ func (r *DockerRunnerImpl) GetImage() string {
 	return r.image
 }
 
-func (r *DockerRunnerImpl) CreateInRepo(owner, repo, token, poolName string) error {
+func (r *DockerRunnerImpl) CreateInRepo(owner, repo, token string) (error, func()) {
 	ctx := context.Background()
-
-	// pool, found := pools.GetRepoPoolByName(poolName)
-	// if !found {
-	// 	return fmt.Errorf("Couldn't find repo pool named: %s", poolName)
-	// }
 
 	containerName := fmt.Sprintf("docker-%s", strings.ToLower(uniuri.NewLen(5)))
 
@@ -62,36 +57,26 @@ func (r *DockerRunnerImpl) CreateInRepo(owner, repo, token, poolName string) err
 	// Create the container
 	resp, err := r.client.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, containerName)
 	if err != nil {
-		return err
+		return err, nil
 	}
 
 	// Start the container
 	if err := r.client.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
-		return err
+		return err, nil
 	}
 
 	log.Printf("Container %s started\n", resp.ID)
-	go func() {
+	return nil, func() {
 		statusCode, err := waitForContainer(ctx, r.client, resp.ID)
 		if err != nil {
 			log.Fatalf("Error waiting for container: %v", err)
 		}
-
-		// if err = pool.ScaleDown(); err != nil {
-		// 	log.Fatalf("Error scaling down pool %s: %v", pool.GetName(), err)
-		// }
 		log.Printf("Container exited with status code: %d\n", statusCode)
-	}()
-	return nil
+	}
 }
 
-func (r *DockerRunnerImpl) CreateInOrg(owner, token, poolName string) error {
+func (r *DockerRunnerImpl) CreateInOrg(owner, token string) (error, func()) {
 	ctx := context.Background()
-
-	// pool, found := pools.GetOrgPoolByName(poolName)
-	// if !found {
-	// 	return fmt.Errorf("Could not find org pool named: %s", poolName)
-	// }
 
 	// Define the container configuration
 	containerConfig := &container.Config{
@@ -112,27 +97,23 @@ func (r *DockerRunnerImpl) CreateInOrg(owner, token, poolName string) error {
 	// Create the container
 	resp, err := r.client.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, "")
 	if err != nil {
-		return err
+		return err, nil
 	}
 
 	// Start the container
 	if err := r.client.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
-		return err
+		return err, nil
 	}
 
 	log.Printf("Container %s started\n", resp.ID)
-	go func() {
+	return nil, func() {
 		statusCode, err := waitForContainer(ctx, r.client, resp.ID)
 		if err != nil {
 			log.Fatalf("Error waiting for container: %v", err)
 		}
 
-		// if err = pool.ScaleDown(); err != nil {
-		// 	log.Fatalf("Error scaling down pool %s: %v", pool.GetName(), err)
-		// }
 		log.Printf("Container exited with status code: %d\n", statusCode)
-	}()
-	return nil
+	}
 }
 
 func waitForContainer(ctx context.Context, cli docker.Client, containerID string) (int64, error) {
