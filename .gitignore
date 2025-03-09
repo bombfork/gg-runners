@@ -32,7 +32,7 @@ go.work.sum
 config.yaml
 
 # dev artifact
-main
+gg-runners
 
 # coverage report
 coverage.out
