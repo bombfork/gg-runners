@@ -72,7 +72,7 @@ func (p *RepoPoolImpl) ScaleUp() error {
 		log.Printf("Cannot Scale up repo pool '%s' because it has no room left. (%d/%d)", p.name, p.current, p.max)
 		return fmt.Errorf("Pool %s is at max capacity and cannot scale up.", p.name)
 	}
-	if err := p.runnerType.CreateInRepo(p.name); err != nil {
+	if err := p.runnerType.CreateInRepo(p.owner, p.repo, p.token, p.name); err != nil {
 		log.Printf("Repo pool %s couldn't scale up : %v", p.name, err)
 		return err
 	}

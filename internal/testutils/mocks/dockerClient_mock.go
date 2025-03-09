@@ -1,4 +1,4 @@
-package docker
+package mocks
 
 import (
 	"context"
@@ -24,6 +24,6 @@ func (m *DockerClientMock) ContainerStart(ctx context.Context, containerId strin
 }
 
 func (m *DockerClientMock) ContainerWait(ctx context.Context, containerID string, condition container.WaitCondition) (<-chan container.WaitResponse, <-chan error) {
-	_ = m.Called(ctx, containerID, condition)
-	return make(chan container.WaitResponse), make(chan error)
+	args := m.Called(ctx, containerID, condition)
+	return args.Get(0).(chan container.WaitResponse), args.Get(1).(chan error)
 }

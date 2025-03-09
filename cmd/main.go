@@ -28,8 +28,8 @@ func main() {
 	dockerCli := docker.DockerClient{Cli: cli}
 
 	log.Println("Reading Pools and Runners from config.")
-	runners := runners.DockerRunnersFromConfig(&dockerCli)
-	pools.InitPoolsFromConfig(runners)
+	runners.InitDockerRunnersFromConfig(&dockerCli)
+	pools.InitPoolsFromConfig()
 
 	log.Println("Listening for jobs.")
 	listenQueueCh := make(chan struct{})

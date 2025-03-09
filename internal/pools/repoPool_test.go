@@ -6,10 +6,31 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/bombfork/gg-runners/internal/testutils"
 	"github.com/bombfork/gg-runners/internal/testutils/mocks"
-	"github.com/bombfork/gg-runners/pkg/runner"
 )
+
+func TestRepoPoolStruct(t *testing.T) {
+	runner := &mocks.RunnerMock{}
+	pool := &RepoPoolImpl{
+		name:       "test-pool",
+		owner:      "test-owner",
+		repo:       "test-repo",
+		runnerType: runner,
+		current:    1,
+		token:      "ghp_abcd1234",
+		min:        0,
+		max:        2,
+	}
+
+	assert.Equal(t, "test-pool", pool.GetName())
+	assert.Equal(t, "test-owner", pool.GetOwner())
+	assert.Equal(t, "test-repo", pool.GetRepo())
+	assert.Equal(t, runner, pool.GetRunnerType())
+	assert.Equal(t, "ghp_abcd1234", pool.GetToken())
+	assert.Equal(t, 1, pool.GetCurrent())
+	assert.Equal(t, 0, pool.GetMin())
+	assert.Equal(t, 2, pool.GetMax())
+}
 
 func TestRepoScaleUp_Success(t *testing.T) {
 	runner := &mocks.RunnerMock{}
@@ -85,7 +106,45 @@ func TestRepoScaleDown_Success(t *testing.T) {
 	assert.Equal(t, 0, pool.current)
 }
 
-func TestRepoScaleDown_EmptyRepoPool(t *testing.T) {
+func TestRepoScaleDown_BelowMin(t *testing.T) {
+	runner := &mocks.RunnerMock{}
+	runner.On("CreateInRepo", "test-pool").Return(nil)
+	pool := &RepoPoolImpl{
+		name:       "test-pool",
+		owner:      "test-owner",
+		repo:       "test-repo",
+		runnerType: runner,
+		current:    1,
+		max:        2,
+		min:        1,
+	}
+
+	err := pool.ScaleDown()
+
+	assert.NoError(t, err)
+	assert.Equal(t, 1, pool.current)
+}
+
+func TestRepoScaleDown_BelowMinError(t *testing.T) {
+	runner := &mocks.RunnerMock{}
+	runner.On("CreateInRepo", "test-pool").Return(errors.New("Couldn't scale up."))
+	pool := &RepoPoolImpl{
+		name:       "test-pool",
+		owner:      "test-owner",
+		repo:       "test-repo",
+		runnerType: runner,
+		current:    1,
+		max:        2,
+		min:        1,
+	}
+
+	err := pool.ScaleDown()
+
+	assert.Error(t, err)
+	assert.Equal(t, 0, pool.current)
+}
+
+func TestRepoScaleDown_EmptyPool(t *testing.T) {
 	runner := &mocks.RunnerMock{}
 	pool := &RepoPoolImpl{
 		name:       "test-pool",
@@ -101,51 +160,4 @@ func TestRepoScaleDown_EmptyRepoPool(t *testing.T) {
 
 	assert.Error(t, err)
 	assert.Equal(t, 0, pool.current)
-}
-
-func TestRepoPoolsFromConfig(t *testing.T) {
-	// Set up a temporary config file for testing
-	configContent := `
-repo_pools:
-  - name: test-pool
-    owner: test-owner
-    repo: test-repo
-    min: 0
-    max: 2
-    runner_type: mock_runner
-`
-	testutils.InitTestconfig(t, configContent)
-
-	runners := map[string]runner.Runner{
-		"mock_runner": &mocks.RunnerMock{},
-	}
-
-	initRepoPoolsFromConfig(runners)
-	p, ok := GetRepoPoolByName("test-pool")
-
-	assert.True(t, ok)
-	assert.Equal(t, 2, p.GetMax())
-}
-
-func TestRepoPoolsFromConfigMissingRunnerType(t *testing.T) {
-	configContent := `
-repo_pools:
-  - name: missing-runner-repo-pool
-    owner: test-owner
-    repo: test-repo
-    min: 0
-    max: 2
-    runner_type: missing_runner
-`
-	testutils.InitTestconfig(t, configContent)
-
-	runners := map[string]runner.Runner{
-		"mock_runner": &mocks.RunnerMock{},
-	}
-
-	initRepoPoolsFromConfig(runners)
-	p, ok := GetRepoPoolByName("missing-runner-repo-pool")
-
-	assert.False(t, ok)
-	assert.Nil(t, p)
 }

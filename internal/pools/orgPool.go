@@ -66,7 +66,7 @@ func (p *OrgPoolImpl) ScaleUp() error {
 		log.Printf("Cannot scale up org pool '%s' because it has no room left. (%d/%d)", p.name, p.current, p.max)
 		return fmt.Errorf("Pool %s is at max capacity and cannot scale up.", p.name)
 	}
-	if err := p.runnerType.CreateInOrg(p.name); err != nil {
+	if err := p.runnerType.CreateInOrg(p.owner, p.token, p.name); err != nil {
 		log.Printf("Org pool %s couldn't scale up : %v", p.name, err)
 		return err
 	}
@@ -78,8 +78,7 @@ func (p *OrgPoolImpl) ScaleUp() error {
 func (p *OrgPoolImpl) ScaleDown() error {
 	p.mu.Lock()
 	if p.current == 0 {
-		log.Printf("Cannot scale down org pool '%s' because it is currently empty. (%d/%d)", p.name, p.current, p.max)
-		return nil
+		return fmt.Errorf("Cannot scale down org pool '%s' because it is currently empty. (%d/%d)", p.name, p.current, p.max)
 	}
 	p.current -= 1
 	p.mu.Unlock()

@@ -1,8 +1,8 @@
 package runner
 
 type Runner interface {
-	CreateInRepo(pool string) error
-	CreateInOrg(pool string) error
+	CreateInRepo(owner, repo, token, pool string) error
+	CreateInOrg(owner, token, pool string) error
 	GetName() string
 	GetLabels() []string
 }
