@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"github.com/bombfork/gg-runners/internal/config"
-	"github.com/bombfork/gg-runners/pkg/runner"
+	"github.com/bombfork/gg-runners/internal/runners"
 )
 
 type pools struct {
@@ -16,16 +16,17 @@ type pools struct {
 	mu        sync.Mutex
 }
 
-var instance *pools
+var (
+	instance *pools
+	once     sync.Once
+)
 
-var once sync.Once
-
-func InitPoolsFromConfig(runners map[string]runner.Runner) {
-	initOrgPoolsFromConfig(runners)
-	initRepoPoolsFromConfig(runners)
+func InitPoolsFromConfig() {
+	initOrgPoolsFromConfig()
+	initRepoPoolsFromConfig()
 }
 
-func initRepoPoolsFromConfig(runners map[string]runner.Runner) {
+func initRepoPoolsFromConfig() {
 	repoPoolsCfg := config.Get("repo_pools")
 	if repoPoolsCfg == nil {
 		log.Printf("No repo pools config found. skipping repo pools setup.")
@@ -33,7 +34,7 @@ func initRepoPoolsFromConfig(runners map[string]runner.Runner) {
 	}
 	for i := range repoPoolsCfg.([]interface{}) {
 		runnerTypeName := config.GetString(fmt.Sprintf("repo_pools.%d.runner_type", i))
-		if _, ok := runners[runnerTypeName]; ok {
+		if rnr, ok := runners.GetFromName(runnerTypeName); ok {
 			p := &RepoPoolImpl{
 				name:       config.GetString(fmt.Sprintf("repo_pools.%d.name", i)),
 				owner:      config.GetString(fmt.Sprintf("repo_pools.%d.owner", i)),
@@ -41,7 +42,7 @@ func initRepoPoolsFromConfig(runners map[string]runner.Runner) {
 				token:      config.GetString("github.token"),
 				min:        config.GetInt(fmt.Sprintf("repo_pools.%d.min", i)),
 				max:        config.GetInt(fmt.Sprintf("repo_pools.%d.max", i)),
-				runnerType: runners[runnerTypeName],
+				runnerType: rnr,
 			}
 
 			log.Printf("Discovered RepoPool '%s' with '%d' max runners of type '%s'", p.name, p.max, runnerTypeName)
@@ -63,7 +64,7 @@ func initRepoPoolsFromConfig(runners map[string]runner.Runner) {
 	}
 }
 
-func initOrgPoolsFromConfig(runners map[string]runner.Runner) {
+func initOrgPoolsFromConfig() {
 	orgPoolsCfg := config.Get("org_pools")
 	if orgPoolsCfg == nil {
 		log.Printf("No org pools config found. skipping org pools setup.")
@@ -71,14 +72,14 @@ func initOrgPoolsFromConfig(runners map[string]runner.Runner) {
 	}
 	for i := range orgPoolsCfg.([]interface{}) {
 		runnerTypeName := config.GetString(fmt.Sprintf("org_pools.%d.runner_type", i))
-		if _, ok := runners[runnerTypeName]; ok {
+		if rnr, ok := runners.GetFromName(runnerTypeName); ok {
 			p := &OrgPoolImpl{
 				name:       config.GetString(fmt.Sprintf("org_pools.%d.name", i)),
 				owner:      config.GetString(fmt.Sprintf("org_pools.%d.owner", i)),
 				token:      config.GetString("github.token"),
 				min:        config.GetInt(fmt.Sprintf("org_pools.%d.min", i)),
 				max:        config.GetInt(fmt.Sprintf("org_pools.%d.max", i)),
-				runnerType: runners[runnerTypeName],
+				runnerType: rnr,
 			}
 			log.Printf("Discovered OrgPool '%s' with '%d' max runners of type '%s'", p.name, p.max, runnerTypeName)
 			AddOrgPool(p)

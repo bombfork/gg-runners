@@ -21,12 +21,12 @@ func (m *RunnerMock) GetImage() string {
 	return args.String(0)
 }
 
-func (m *RunnerMock) CreateInRepo(poolName string) error {
+func (m *RunnerMock) CreateInRepo(owner, repo, token, poolName string) error {
 	args := m.Called(poolName)
 	return args.Error(0)
 }
 
-func (m *RunnerMock) CreateInOrg(poolName string) error {
+func (m *RunnerMock) CreateInOrg(owner, token, poolName string) error {
 	args := m.Called(poolName)
 	return args.Error(0)
 }

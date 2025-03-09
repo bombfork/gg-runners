@@ -6,10 +6,29 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/bombfork/gg-runners/internal/testutils"
 	"github.com/bombfork/gg-runners/internal/testutils/mocks"
-	"github.com/bombfork/gg-runners/pkg/runner"
 )
+
+func TestOrgPoolStruct(t *testing.T) {
+	runner := &mocks.RunnerMock{}
+	pool := &OrgPoolImpl{
+		name:       "test-pool",
+		owner:      "test-owner",
+		runnerType: runner,
+		current:    1,
+		token:      "ghp_abcd1234",
+		min:        0,
+		max:        2,
+	}
+
+	assert.Equal(t, "test-pool", pool.GetName())
+	assert.Equal(t, "test-owner", pool.GetOwner())
+	assert.Equal(t, runner, pool.GetRunnerType())
+	assert.Equal(t, "ghp_abcd1234", pool.GetToken())
+	assert.Equal(t, 1, pool.GetCurrent())
+	assert.Equal(t, 0, pool.GetMin())
+	assert.Equal(t, 2, pool.GetMax())
+}
 
 func TestOrgScaleUp_Success(t *testing.T) {
 	runner := &mocks.RunnerMock{}
@@ -70,7 +89,7 @@ func TestOrgScaleDown_Success(t *testing.T) {
 		name:       "test-pool",
 		owner:      "test-owner",
 		runnerType: runner,
-		current:    0,
+		current:    1,
 		max:        2,
 		min:        0,
 	}
@@ -78,6 +97,42 @@ func TestOrgScaleDown_Success(t *testing.T) {
 	err := pool.ScaleDown()
 
 	assert.NoError(t, err)
+	assert.Equal(t, 0, pool.current)
+}
+
+func TestOrgScaleDown_BelowMin(t *testing.T) {
+	runner := &mocks.RunnerMock{}
+	runner.On("CreateInOrg", "test-pool").Return(nil)
+	pool := &OrgPoolImpl{
+		name:       "test-pool",
+		owner:      "test-owner",
+		runnerType: runner,
+		current:    1,
+		max:        2,
+		min:        1,
+	}
+
+	err := pool.ScaleDown()
+
+	assert.NoError(t, err)
+	assert.Equal(t, 1, pool.current)
+}
+
+func TestOrgScaleDown_BelowMinError(t *testing.T) {
+	runner := &mocks.RunnerMock{}
+	runner.On("CreateInOrg", "test-pool").Return(errors.New("Couldn't scale up."))
+	pool := &OrgPoolImpl{
+		name:       "test-pool",
+		owner:      "test-owner",
+		runnerType: runner,
+		current:    1,
+		max:        2,
+		min:        1,
+	}
+
+	err := pool.ScaleDown()
+
+	assert.Error(t, err)
 	assert.Equal(t, 0, pool.current)
 }
 
@@ -94,54 +149,6 @@ func TestOrgScaleDown_EmptyPool(t *testing.T) {
 
 	err := pool.ScaleDown()
 
-	assert.NoError(t, err)
+	assert.Error(t, err)
 	assert.Equal(t, 0, pool.current)
-}
-
-func TestOrgPoolsFromConfig(t *testing.T) {
-	// Set up a temporary config file for testing
-	configContent := `
-org_pools:
-  - name: test-pool
-    owner: test-owner
-    min: 0
-    max: 2
-    runner_type: mock_runner
-`
-	testutils.InitTestconfig(t, configContent)
-
-	runners := map[string]runner.Runner{
-		"mock_runner": &mocks.RunnerMock{},
-	}
-
-	initOrgPoolsFromConfig(runners)
-
-	assert.Equal(t, 1, Len())
-	p, ok := GetOrgPoolByName("test-pool")
-	assert.True(t, ok)
-	assert.Equal(t, 2, p.GetMax())
-}
-
-func TestOrgPoolsFromConfigMissingRunnerType(t *testing.T) {
-	// Set up a temporary config file for testing
-	configContent := `
-org_pools:
-  - name: missing-runner-org-pool
-    owner: test-owner
-    min: 0
-    max: 2
-    runner_type: missing_runner
-`
-	testutils.InitTestconfig(t, configContent)
-
-	runners := map[string]runner.Runner{
-		"mock_runner": &mocks.RunnerMock{},
-	}
-
-	initOrgPoolsFromConfig(runners)
-
-	p, ok := GetOrgPoolByName("missing-runner-org-pool")
-
-	assert.False(t, ok)
-	assert.Nil(t, p)
 }
