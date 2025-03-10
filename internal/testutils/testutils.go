@@ -1,6 +1,8 @@
 package testutils
 
 import (
+	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"testing"
@@ -28,4 +30,8 @@ func InitTestconfig(t *testing.T, configContent string) {
 	if err := config.Init(tempDir); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func SilenceLogger() {
+	log.SetOutput(io.Discard)
 }

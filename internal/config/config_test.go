@@ -1,6 +1,8 @@
 package config
 
 import (
+	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"testing"
@@ -8,18 +10,20 @@ import (
 	"github.com/spf13/viper"
 )
 
+// Cannot call testutils here to prevent import cycles
+func TestMain(m *testing.M) {
+	log.SetOutput(io.Discard)
+	exitCode := m.Run()
+	os.Exit(exitCode)
+}
+
 func TestInit(t *testing.T) {
 	configContent := `
 github:
   owner: test_owner
 `
-	// Create a temporary directory for the config file
 	tempDir := t.TempDir()
-
-	// Create the config file path
 	configFilePath := filepath.Join(tempDir, "config.yaml")
-
-	// Write the config content to the temp file
 	if err := os.WriteFile(configFilePath, []byte(configContent), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -28,12 +32,10 @@ github:
 		t.Fatal("Couldn't set fake GG_RUNNERS_GITHUB_TOKEN env var")
 	}
 
-	// Initialize the config
 	if err := Init(tempDir); err != nil {
 		t.Fatal(err)
 	}
 
-	// Check if the token is set correctly
 	owner := GetString("github.owner")
 	if owner != "test_owner" {
 		t.Errorf("Expected token to be 'test_owner', got '%s'", owner)

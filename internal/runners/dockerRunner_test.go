@@ -3,6 +3,7 @@ package runners
 import (
 	"context"
 	"errors"
+	"os"
 	"testing"
 
 	"github.com/docker/docker/api/types/container"
@@ -12,6 +13,12 @@ import (
 	"github.com/bombfork/gg-runners/internal/testutils"
 	"github.com/bombfork/gg-runners/internal/testutils/mocks"
 )
+
+func TestMain(m *testing.M) {
+	testutils.SilenceLogger()
+	exitCode := m.Run()
+	os.Exit(exitCode)
+}
 
 func TestDockerRunnerCreateInRepo_Success(t *testing.T) {
 	mockClient := &mocks.DockerClientMock{}
@@ -44,7 +51,7 @@ repo_pools:
 	assert.True(t, ok)
 	assert.NotNil(t, rnr)
 
-	err := rnr.CreateInRepo("test-owner", "test-repo", "ghp_abcd1234", "test-pool")
+	err, _ := rnr.CreateInRepo("test-owner", "test-repo", "ghp_abcd1234")
 	assert.NoError(t, err)
 
 	mockClient.AssertCalled(t, "ContainerCreate", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
@@ -77,7 +84,7 @@ repo_pools:
 	assert.True(t, ok)
 	assert.NotNil(t, rnr)
 
-	err := rnr.CreateInRepo("test-owner", "test-repo", "ghp_abcd1234", "test-pool")
+	err, _ := rnr.CreateInRepo("test-owner", "test-repo", "ghp_abcd1234")
 	assert.Error(t, err)
 
 	mockClient.AssertExpectations(t)
@@ -113,7 +120,7 @@ org_pools:
 	assert.True(t, ok)
 	assert.NotNil(t, rnr)
 
-	err := rnr.CreateInOrg("test-owner", "ghp_abcd1234", "test-pool")
+	err, _ := rnr.CreateInOrg("test-owner", "ghp_abcd1234")
 	assert.NoError(t, err)
 
 	mockClient.AssertCalled(t, "ContainerCreate", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
@@ -145,7 +152,7 @@ org_pools:
 	assert.True(t, ok)
 	assert.NotNil(t, rnr)
 
-	err := rnr.CreateInOrg("test-owner", "ghp_abcd1234", "test-pool")
+	err, _ := rnr.CreateInOrg("test-owner", "ghp_abcd1234")
 	assert.Error(t, err)
 
 	mockClient.AssertExpectations(t)

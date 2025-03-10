@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 
 	"github.com/bombfork/gg-runners/internal/testutils/mocks"
 )
@@ -32,7 +33,7 @@ func TestOrgPoolStruct(t *testing.T) {
 
 func TestOrgScaleUp_Success(t *testing.T) {
 	runner := &mocks.RunnerMock{}
-	runner.On("CreateInOrg", "test-pool").Return(nil)
+	runner.On("CreateInOrg", mock.Anything, mock.Anything).Return(nil, func() {})
 	pool := &OrgPoolImpl{
 		name:       "test-pool",
 		owner:      "test-owner",
@@ -67,7 +68,7 @@ func TestOrgScaleUp_MaxCapacity(t *testing.T) {
 
 func TestOrgScaleUp_CreateFailure(t *testing.T) {
 	runner := &mocks.RunnerMock{}
-	runner.On("CreateInOrg", "test-pool").Return(errors.New("Couldn't create runner in org"))
+	runner.On("CreateInOrg", mock.Anything, mock.Anything).Return(errors.New("Couldn't create runner in org"), func() {})
 	pool := &OrgPoolImpl{
 		name:       "test-pool",
 		owner:      "test-owner",
@@ -102,7 +103,7 @@ func TestOrgScaleDown_Success(t *testing.T) {
 
 func TestOrgScaleDown_BelowMin(t *testing.T) {
 	runner := &mocks.RunnerMock{}
-	runner.On("CreateInOrg", "test-pool").Return(nil)
+	runner.On("CreateInOrg", mock.Anything, mock.Anything).Return(nil, func() {})
 	pool := &OrgPoolImpl{
 		name:       "test-pool",
 		owner:      "test-owner",
@@ -120,7 +121,7 @@ func TestOrgScaleDown_BelowMin(t *testing.T) {
 
 func TestOrgScaleDown_BelowMinError(t *testing.T) {
 	runner := &mocks.RunnerMock{}
-	runner.On("CreateInOrg", "test-pool").Return(errors.New("Couldn't scale up."))
+	runner.On("CreateInOrg", mock.Anything, mock.Anything).Return(errors.New("Couldn't scale up"), func() {})
 	pool := &OrgPoolImpl{
 		name:       "test-pool",
 		owner:      "test-owner",

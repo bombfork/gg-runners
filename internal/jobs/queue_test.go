@@ -2,8 +2,10 @@ package jobs
 
 import (
 	"fmt"
+	"os"
 	"testing"
 
+	"github.com/bombfork/gg-runners/internal/testutils"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -17,6 +19,12 @@ func buildJob(id int) Job {
 		Labels:         []string{"self-hosted", "something-else"},
 	}
 
+}
+
+func TestMain(m *testing.M) {
+	testutils.SilenceLogger()
+	exitCode := m.Run()
+	os.Exit(exitCode)
 }
 
 func TestExternalUsage(t *testing.T) {
