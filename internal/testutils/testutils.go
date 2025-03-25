@@ -22,8 +22,9 @@ func InitTestconfig(t *testing.T, configContent string) {
 		t.Fatal(err)
 	}
 
-	if err := os.Setenv("GG_RUNNERS_GITHUB_TOKEN", "ghp_1234abcd"); err != nil {
-		t.Fatal("Couldn't set fake GG_RUNNERS_GITHUB_TOKEN env var")
+	// Set a dummy GITHUB_TOKEN
+	if err := os.Setenv("GITHUB_TOKEN", "ghp_1234"); err != nil {
+		t.Fatal(err)
 	}
 
 	// Initialize the config

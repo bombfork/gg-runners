@@ -18,14 +18,10 @@ func Init(path string) error {
 		return err
 	}
 
-	if err := viper.BindEnv("github.token"); err != nil {
-		return err
-	}
-
 	return nil
 }
 
-func Get(key string) interface{} {
+func Get(key string) any {
 	return viper.Get(key)
 }
 

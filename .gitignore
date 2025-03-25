@@ -24,9 +24,10 @@ go.work.sum
 # env file
 .env.yaml
 
-# tls cert and key
+# private keys and certs
 *.crt
 *.key
+*.pem
 
 # config file
 config.yaml

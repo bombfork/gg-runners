@@ -1,8 +1,9 @@
 package mocks
 
 import (
-	"github.com/bombfork/gg-runners/pkg/runner"
 	"github.com/stretchr/testify/mock"
+
+	"github.com/bombfork/gg-runners/pkg/runner"
 )
 
 type RepoPoolMock struct {
@@ -30,6 +31,21 @@ func (m *RepoPoolMock) GetRunnerType() runner.Runner {
 }
 
 func (m *RepoPoolMock) GetToken() string {
+	args := m.Called()
+	return args.String(0)
+}
+
+func (m *RepoPoolMock) GetGhAppId() int {
+	args := m.Called()
+	return args.Int(0)
+}
+
+func (m *RepoPoolMock) GetGhAppInstId() int {
+	args := m.Called()
+	return args.Int(0)
+}
+
+func (m *RepoPoolMock) GetGhAppPrivKeyFile() string {
 	args := m.Called()
 	return args.String(0)
 }

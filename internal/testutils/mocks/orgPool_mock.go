@@ -1,8 +1,9 @@
 package mocks
 
 import (
-	"github.com/bombfork/gg-runners/pkg/runner"
 	"github.com/stretchr/testify/mock"
+
+	"github.com/bombfork/gg-runners/pkg/runner"
 )
 
 type OrgPoolMock struct {
@@ -25,6 +26,21 @@ func (m *OrgPoolMock) GetRunnerType() runner.Runner {
 }
 
 func (m *OrgPoolMock) GetToken() string {
+	args := m.Called()
+	return args.String(0)
+}
+
+func (m *OrgPoolMock) GetGhAppId() int {
+	args := m.Called()
+	return args.Int(0)
+}
+
+func (m *OrgPoolMock) GetGhAppInstId() int {
+	args := m.Called()
+	return args.Int(0)
+}
+
+func (m *OrgPoolMock) GetGhAppPrivKeyFile() string {
 	args := m.Called()
 	return args.String(0)
 }

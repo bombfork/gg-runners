@@ -40,5 +40,7 @@ func webhookHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Respond with a success message
 	w.WriteHeader(http.StatusOK)
-	fmt.Fprintln(w, "Webhook received successfully")
+	if _, err := fmt.Fprintln(w, "Webhook received successfully"); err != nil {
+		log.Printf("Error writing response: %v\n", err)
+	}
 }
