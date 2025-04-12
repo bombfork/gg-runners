@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"path/filepath"
 	"strings"
 
 	"github.com/dchest/uniuri"
@@ -31,7 +32,7 @@ func (r *DockerRunnerImpl) GetImage() string {
 	return r.image
 }
 
-func (r *DockerRunnerImpl) CreateInRepo(owner, repo, token string) (error, func()) {
+func (r *DockerRunnerImpl) CreateInRepoWithPat(owner, repo, token string) (func(), error) {
 	ctx := context.Background()
 
 	containerName := fmt.Sprintf("docker-%s", strings.ToLower(uniuri.NewLen(5)))
@@ -57,26 +58,28 @@ func (r *DockerRunnerImpl) CreateInRepo(owner, repo, token string) (error, func(
 	// Create the container
 	resp, err := r.client.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, containerName)
 	if err != nil {
-		return err, nil
+		return nil, err
 	}
 
 	// Start the container
 	if err := r.client.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
-		return err, nil
+		return nil, err
 	}
 
 	log.Printf("Container %s started\n", resp.ID)
-	return nil, func() {
+	return func() {
 		statusCode, err := waitForContainer(ctx, r.client, resp.ID)
 		if err != nil {
 			log.Fatalf("Error waiting for container: %v", err)
 		}
 		log.Printf("Container exited with status code: %d\n", statusCode)
-	}
+	}, nil
 }
 
-func (r *DockerRunnerImpl) CreateInOrg(owner, token string) (error, func()) {
+func (r *DockerRunnerImpl) CreateInOrgWithPat(owner, token string) (func(), error) {
 	ctx := context.Background()
+
+	containerName := fmt.Sprintf("docker-%s", strings.ToLower(uniuri.NewLen(5)))
 
 	// Define the container configuration
 	containerConfig := &container.Config{
@@ -85,6 +88,7 @@ func (r *DockerRunnerImpl) CreateInOrg(owner, token string) (error, func()) {
 			fmt.Sprintf("GH_OWNER=%s", owner),
 			fmt.Sprintf("GH_TOKEN=%s", token),
 			fmt.Sprintf("GH_LABELS=%s", strings.Join(r.labels, ",")),
+			fmt.Sprintf("RUNNER_NAME=%s", containerName),
 		},
 		Cmd: []string{"/entrypoint.sh"},
 	}
@@ -97,23 +101,129 @@ func (r *DockerRunnerImpl) CreateInOrg(owner, token string) (error, func()) {
 	// Create the container
 	resp, err := r.client.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, "")
 	if err != nil {
-		return err, nil
+		return nil, err
 	}
 
 	// Start the container
 	if err := r.client.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
-		return err, nil
+		return nil, err
 	}
 
 	log.Printf("Container %s started\n", resp.ID)
-	return nil, func() {
+	return func() {
 		statusCode, err := waitForContainer(ctx, r.client, resp.ID)
 		if err != nil {
 			log.Fatalf("Error waiting for container: %v", err)
 		}
 
 		log.Printf("Container exited with status code: %d\n", statusCode)
+	}, nil
+}
+
+func (r *DockerRunnerImpl) CreateInRepoWithGhApp(owner, repo string, appId, appInstId int, privKeyFile string) (func(), error) {
+	ctx := context.Background()
+
+	containerName := fmt.Sprintf("docker-%s", strings.ToLower(uniuri.NewLen(5)))
+
+	// Define the container configuration
+	containerConfig := &container.Config{
+		Image: r.image,
+		Env: []string{
+			fmt.Sprintf("GH_OWNER=%s", owner),
+			fmt.Sprintf("GH_REPOSITORY=%s", repo),
+			fmt.Sprintf("GH_APP_ID=%d", appId),
+			fmt.Sprintf("GH_APP_INSTALLATION_ID=%d", appInstId),
+			fmt.Sprintf("GH_LABELS=%s", strings.Join(r.labels, ",")),
+			fmt.Sprintf("RUNNER_NAME=%s", containerName),
+		},
+		Cmd: []string{"/entrypoint.sh"},
 	}
+
+	absPath, err := filepath.Abs(privKeyFile)
+	if err != nil {
+		return nil, err
+	}
+
+	// Create the host configuration
+	hostConfig := &container.HostConfig{
+		AutoRemove: true,
+		Binds: []string{
+			fmt.Sprintf("%s:/privkey.pem:ro", absPath),
+		},
+	}
+
+	// Create the container
+	resp, err := r.client.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, containerName)
+	if err != nil {
+		return nil, err
+	}
+
+	// Start the container
+	if err := r.client.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
+		return nil, err
+	}
+
+	log.Printf("Container %s started\n", resp.ID)
+	return func() {
+		statusCode, err := waitForContainer(ctx, r.client, resp.ID)
+		if err != nil {
+			log.Fatalf("Error waiting for container: %v", err)
+		}
+		log.Printf("Container exited with status code: %d\n", statusCode)
+	}, err
+}
+
+func (r *DockerRunnerImpl) CreateInOrgWithGhApp(owner string, appId, appInstId int, privKeyFile string) (func(), error) {
+	ctx := context.Background()
+
+	containerName := fmt.Sprintf("docker-%s", strings.ToLower(uniuri.NewLen(5)))
+
+	// Define the container configuration
+	containerConfig := &container.Config{
+		Image: r.image,
+		Env: []string{
+			fmt.Sprintf("GH_OWNER=%s", owner),
+			fmt.Sprintf("GH_APP_ID=%d", appId),
+			fmt.Sprintf("GH_APP_INSTALLATION_ID=%d", appInstId),
+			fmt.Sprintf("GH_LABELS=%s", strings.Join(r.labels, ",")),
+			fmt.Sprintf("RUNNER_NAME=%s", containerName),
+		},
+		Cmd: []string{"/entrypoint.sh"},
+	}
+
+	absPath, err := filepath.Abs(privKeyFile)
+	if err != nil {
+		return nil, err
+	}
+
+	// Create the host configuration
+	hostConfig := &container.HostConfig{
+		AutoRemove: true,
+		Binds: []string{
+			fmt.Sprintf("%s:/privkey.pem:ro", absPath),
+		},
+	}
+
+	// Create the container
+	resp, err := r.client.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, "")
+	if err != nil {
+		return nil, err
+	}
+
+	// Start the container
+	if err := r.client.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
+		return nil, err
+	}
+
+	log.Printf("Container %s started\n", resp.ID)
+	return func() {
+		statusCode, err := waitForContainer(ctx, r.client, resp.ID)
+		if err != nil {
+			log.Fatalf("Error waiting for container: %v", err)
+		}
+
+		log.Printf("Container exited with status code: %d\n", statusCode)
+	}, nil
 }
 
 func waitForContainer(ctx context.Context, cli docker.Client, containerID string) (int64, error) {

@@ -25,7 +25,7 @@ func handleDequeuedJob(j Job) error {
 		}
 	}
 
-	return errors.New("Couldn't scale up any pool for this job")
+	return errors.New("couldn't scale up any pool for this job")
 }
 
 func Listen(ch chan struct{}) {

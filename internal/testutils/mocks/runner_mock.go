@@ -21,12 +21,22 @@ func (m *RunnerMock) GetImage() string {
 	return args.String(0)
 }
 
-func (m *RunnerMock) CreateInRepo(owner, repo, token string) (error, func()) {
+func (m *RunnerMock) CreateInRepoWithPat(owner, repo, token string) (func(), error) {
 	args := m.Called(owner, repo, token)
-	return args.Error(0), args.Get(1).(func())
+	return args.Get(0).(func()), args.Error(1)
 }
 
-func (m *RunnerMock) CreateInOrg(owner, token string) (error, func()) {
+func (m *RunnerMock) CreateInOrgWithPat(owner, token string) (func(), error) {
 	args := m.Called(owner, token)
-	return args.Error(0), args.Get(1).(func())
+	return args.Get(0).(func()), args.Error(1)
+}
+
+func (m *RunnerMock) CreateInRepoWithGhApp(owner, repo string, appId, appInstId int, privKeyFile string) (func(), error) {
+	args := m.Called(owner, repo, appId, appInstId, privKeyFile)
+	return args.Get(0).(func()), args.Error(1)
+}
+
+func (m *RunnerMock) CreateInOrgWithGhApp(owner string, appId, appInstId int, privKeyFile string) (func(), error) {
+	args := m.Called(owner, appId, appInstId, privKeyFile)
+	return args.Get(0).(func()), args.Error(1)
 }

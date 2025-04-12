@@ -20,7 +20,7 @@ func TestMain(m *testing.M) {
 	os.Exit(exitCode)
 }
 
-func TestDockerRunnerCreateInRepo_Success(t *testing.T) {
+func TestDockerRunnerCreateInRepoWithPat_Success(t *testing.T) {
 	mockClient := &mocks.DockerClientMock{}
 	mockClient.On("ContainerCreate", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil)
 	mockClient.On("ContainerStart", mock.Anything, mock.Anything, mock.Anything).Return(nil)
@@ -51,14 +51,14 @@ repo_pools:
 	assert.True(t, ok)
 	assert.NotNil(t, rnr)
 
-	err, _ := rnr.CreateInRepo("test-owner", "test-repo", "ghp_abcd1234")
+	_, err := rnr.CreateInRepoWithPat("test-owner", "test-repo", "ghp_abcd1234")
 	assert.NoError(t, err)
 
 	mockClient.AssertCalled(t, "ContainerCreate", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 	mockClient.AssertCalled(t, "ContainerStart", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 }
 
-func TestDockerRunnerCreateInRepo_ErrorCreatingContainer(t *testing.T) {
+func TestDockerRunnerCreateInRepoWithPat_ErrorCreatingContainer(t *testing.T) {
 	mockClient := &mocks.DockerClientMock{}
 	mockClient.On("ContainerCreate", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(errors.New("test error"))
 
@@ -84,13 +84,13 @@ repo_pools:
 	assert.True(t, ok)
 	assert.NotNil(t, rnr)
 
-	err, _ := rnr.CreateInRepo("test-owner", "test-repo", "ghp_abcd1234")
+	_, err := rnr.CreateInRepoWithPat("test-owner", "test-repo", "ghp_abcd1234")
 	assert.Error(t, err)
 
 	mockClient.AssertExpectations(t)
 }
 
-func TestDockerRunnerCreateInOrg_Success(t *testing.T) {
+func TestDockerRunnerCreateInOrgWithPat_Success(t *testing.T) {
 	mockClient := &mocks.DockerClientMock{}
 	mockClient.On("ContainerCreate", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil)
 	mockClient.On("ContainerStart", mock.Anything, mock.Anything, mock.Anything).Return(nil)
@@ -120,14 +120,14 @@ org_pools:
 	assert.True(t, ok)
 	assert.NotNil(t, rnr)
 
-	err, _ := rnr.CreateInOrg("test-owner", "ghp_abcd1234")
+	_, err := rnr.CreateInOrgWithPat("test-owner", "ghp_abcd1234")
 	assert.NoError(t, err)
 
 	mockClient.AssertCalled(t, "ContainerCreate", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 	mockClient.AssertCalled(t, "ContainerStart", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 }
 
-func TestDockerRunnerCreateInOrg_ErrorCreatingContainer(t *testing.T) {
+func TestDockerRunnerCreateInOrgWithPat_ErrorCreatingContainer(t *testing.T) {
 	mockClient := &mocks.DockerClientMock{}
 	mockClient.On("ContainerCreate", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(errors.New("test error"))
 
@@ -152,7 +152,7 @@ org_pools:
 	assert.True(t, ok)
 	assert.NotNil(t, rnr)
 
-	err, _ := rnr.CreateInOrg("test-owner", "ghp_abcd1234")
+	_, err := rnr.CreateInOrgWithPat("test-owner", "ghp_abcd1234")
 	assert.Error(t, err)
 
 	mockClient.AssertExpectations(t)

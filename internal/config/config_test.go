@@ -28,10 +28,6 @@ github:
 		t.Fatal(err)
 	}
 
-	if err := os.Setenv("GG_RUNNERS_GITHUB_TOKEN", "ghp_1234abcd"); err != nil {
-		t.Fatal("Couldn't set fake GG_RUNNERS_GITHUB_TOKEN env var")
-	}
-
 	if err := Init(tempDir); err != nil {
 		t.Fatal(err)
 	}

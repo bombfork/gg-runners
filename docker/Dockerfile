@@ -6,7 +6,7 @@ ARG RUNNER_VERSION
 ENV DEBIAN_FRONTEND=noninteractive
 
 LABEL Author="Thomas N"
-LABEL Email="thomas.nemer@fortytwo.fr"
+LABEL Email="no-reply@bombfork.net"
 LABEL GitHub="https://github.com/bombfork"
 LABEL BaseImage="ubuntu:24.04"
 LABEL RunnerVersion=${RUNNER_VERSION}
@@ -18,6 +18,9 @@ RUN useradd -m docker
 RUN apt-get update -y \
   && apt-get upgrade -y \
   && apt-get install -y --no-install-recommends \
+    libicu74 \
+    liblttng-ust1 \
+    libkrb5-3 \ 
     gpg \
     gpg-agent \
     sudo \
@@ -27,6 +30,11 @@ RUN apt-get update -y \
     git \
     libssl-dev \
     libicu-dev \
+    build-essential \
+    checkinstall \
+    zlib1g \
+    zlib1g-dev \
+    openssl \
   && apt-get autoremove -y \
   && apt-get clean -y
 

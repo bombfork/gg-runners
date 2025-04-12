@@ -7,13 +7,13 @@ import (
 	"sync"
 
 	"github.com/bombfork/gg-runners/internal/config"
+	"github.com/bombfork/gg-runners/internal/github"
 	"github.com/bombfork/gg-runners/internal/runners"
 )
 
 type pools struct {
-	repoPools map[string]RepoPool
-	orgPools  map[string]OrgPool
-	mu        sync.Mutex
+	pools map[string]Pool
+	mu    sync.Mutex
 }
 
 var (
@@ -22,76 +22,94 @@ var (
 )
 
 func InitPoolsFromConfig() {
-	initOrgPoolsFromConfig()
-	initRepoPoolsFromConfig()
+	tokenProvider := getTokenProviderFromConfig()
+	initOrgPoolsFromConfig(tokenProvider)
+	initRepoPoolsFromConfig(tokenProvider)
 }
 
-func initRepoPoolsFromConfig() {
+func getTokenProviderFromConfig() github.TokenProvider {
+	ghAppId := config.GetInt("github.app_id")
+	ghAppInstId := config.GetInt("github.app_installation_id")
+	ghAppPrivkeyfile := config.GetString("github.app_private_key_file")
+	if ghAppId == 0 || ghAppInstId == 0 || ghAppPrivkeyfile == "" {
+		log.Printf("No github app id or installation id or private key file provided. Trying env token provider.")
+		return github.NewEnvTokenProvider()
+	}
+	return github.NewGhAppTokenProvider(ghAppPrivkeyfile, ghAppId, ghAppInstId)
+}
+
+func initRepoPoolsFromConfig(tokenProvider github.TokenProvider) {
 	repoPoolsCfg := config.Get("repo_pools")
 	if repoPoolsCfg == nil {
 		log.Printf("No repo pools config found. skipping repo pools setup.")
 		return
 	}
-	for i := range repoPoolsCfg.([]interface{}) {
+	for i := range repoPoolsCfg.([]any) {
 		runnerTypeName := config.GetString(fmt.Sprintf("repo_pools.%d.runner_type", i))
 		if rnr, ok := runners.GetFromName(runnerTypeName); ok {
-			p := &RepoPoolImpl{
-				name:       config.GetString(fmt.Sprintf("repo_pools.%d.name", i)),
-				owner:      config.GetString(fmt.Sprintf("repo_pools.%d.owner", i)),
-				repo:       config.GetString(fmt.Sprintf("repo_pools.%d.repo", i)),
-				token:      config.GetString("github.token"),
-				min:        config.GetInt(fmt.Sprintf("repo_pools.%d.min", i)),
-				max:        config.GetInt(fmt.Sprintf("repo_pools.%d.max", i)),
-				runnerType: rnr,
+			p := &PoolImpl{
+				name:          config.GetString(fmt.Sprintf("repo_pools.%d.name", i)),
+				owner:         config.GetString(fmt.Sprintf("repo_pools.%d.owner", i)),
+				repo:          config.GetString(fmt.Sprintf("repo_pools.%d.repo", i)),
+				tokenProvider: tokenProvider,
+				min:           config.GetInt(fmt.Sprintf("repo_pools.%d.min", i)),
+				max:           config.GetInt(fmt.Sprintf("repo_pools.%d.max", i)),
+				runnerType:    rnr,
+				isOrgPool:     false,
 			}
 
 			log.Printf("Discovered RepoPool '%s' with '%d' max runners of type '%s'", p.name, p.max, runnerTypeName)
-			needsScaleUp := true
-			for needsScaleUp {
-				if p.current < p.min {
+			AddPool(p)
+			if p.min > 0 {
+				log.Printf("Repo pool '%s' is below min size. Scaling up.", p.name)
+				if p.min > p.max {
+					log.Printf("Repo pool '%s' min size is greater than max size. Scaling up to max size.", p.name)
+					p.min = p.max
+				}
+				for range p.min {
 					if err := p.ScaleUp(); err != nil {
-						log.Printf("Couldn't scale up org pool '%s' on initialization. Giving up.", p.name)
-						needsScaleUp = false
+						log.Printf("Couldn't scale up repo pool '%s' on initialization. Giving up.", p.name)
+						break
 					}
-				} else {
-					needsScaleUp = false
 				}
 			}
-			AddRepoPool(p)
 		} else {
 			log.Printf("Runner type '%s' is missing from config.", runnerTypeName)
 		}
 	}
 }
 
-func initOrgPoolsFromConfig() {
+func initOrgPoolsFromConfig(tokenProvider github.TokenProvider) {
 	orgPoolsCfg := config.Get("org_pools")
 	if orgPoolsCfg == nil {
 		log.Printf("No org pools config found. skipping org pools setup.")
 		return
 	}
-	for i := range orgPoolsCfg.([]interface{}) {
+	for i := range orgPoolsCfg.([]any) {
 		runnerTypeName := config.GetString(fmt.Sprintf("org_pools.%d.runner_type", i))
 		if rnr, ok := runners.GetFromName(runnerTypeName); ok {
-			p := &OrgPoolImpl{
-				name:       config.GetString(fmt.Sprintf("org_pools.%d.name", i)),
-				owner:      config.GetString(fmt.Sprintf("org_pools.%d.owner", i)),
-				token:      config.GetString("github.token"),
-				min:        config.GetInt(fmt.Sprintf("org_pools.%d.min", i)),
-				max:        config.GetInt(fmt.Sprintf("org_pools.%d.max", i)),
-				runnerType: rnr,
+			p := &PoolImpl{
+				name:          config.GetString(fmt.Sprintf("org_pools.%d.name", i)),
+				owner:         config.GetString(fmt.Sprintf("org_pools.%d.owner", i)),
+				tokenProvider: tokenProvider,
+				min:           config.GetInt(fmt.Sprintf("org_pools.%d.min", i)),
+				max:           config.GetInt(fmt.Sprintf("org_pools.%d.max", i)),
+				runnerType:    rnr,
+				isOrgPool:     true,
 			}
 			log.Printf("Discovered OrgPool '%s' with '%d' max runners of type '%s'", p.name, p.max, runnerTypeName)
-			AddOrgPool(p)
-			needsScaleUp := true
-			for needsScaleUp {
-				if p.current < p.min {
+			AddPool(p)
+			if p.min > 0 {
+				log.Printf("Org pool '%s' is below min size. Scaling up.", p.name)
+				if p.min > p.max {
+					log.Printf("Org pool '%s' min size is greater than max size. Scaling up to max size.", p.name)
+					p.min = p.max
+				}
+				for range p.min {
 					if err := p.ScaleUp(); err != nil {
 						log.Printf("Couldn't scale up org pool '%s' on initialization. Giving up.", p.name)
-						needsScaleUp = false
+						break
 					}
-				} else {
-					needsScaleUp = false
 				}
 			}
 		} else {
@@ -105,86 +123,62 @@ func Len() int {
 	return p.len()
 }
 
-func GetOrgPoolForLabels(labels []string) OrgPool {
+func GetOrgPoolForLabels(labels []string) Pool {
 	p := getInstance()
 	pool := p.getOrgPoolForLabels(labels)
 	log.Printf("Looked for org pool for labels : %v, found : %v", labels, pool)
 	return pool
 }
 
-func GetRepoPoolForLabels(labels []string, repo string) RepoPool {
+func GetRepoPoolForLabels(labels []string, repo string) Pool {
 	p := getInstance()
 	pool := p.getRepoPoolForLabels(labels, repo)
 	log.Printf("Looked for repo pool for labels : %v and repo : %v, found : %v", labels, repo, pool)
 	return pool
 }
 
-func AddRepoPool(rp RepoPool) {
-	p := getInstance()
-	p.addRepoPool(rp)
-	log.Printf("Added a repo pool : %v", rp)
+func AddPool(p Pool) {
+	pools := getInstance()
+	pools.addPool(p)
+	log.Printf("Added a pool : %v", p)
 }
 
-func AddOrgPool(op OrgPool) {
+func GetPoolByName(n string) (Pool, bool) {
 	p := getInstance()
-	p.addOrgPool(op)
-	log.Printf("Added a org pool : %v", op)
-}
-
-func GetRepoPoolByName(n string) (RepoPool, bool) {
-	p := getInstance()
-	pool, ok := p.getRepoPoolByName(n)
-	log.Printf("Got repo pool from name : %v | %v", ok, pool)
-	return pool, ok
-}
-
-func GetOrgPoolByName(n string) (OrgPool, bool) {
-	p := getInstance()
-	pool, ok := p.getOrgPoolByName(n)
-	log.Printf("Got org pool from name : %v | %v", ok, pool)
+	pool, ok := p.getPoolByName(n)
+	log.Printf("Got pool from name : %v | %v", ok, pool)
 	return pool, ok
 }
 
 func getInstance() *pools {
 	once.Do(func() {
 		instance = &pools{
-			repoPools: make(map[string]RepoPool, 0),
-			orgPools:  make(map[string]OrgPool, 0),
+			pools: make(map[string]Pool, 0),
 		}
 	})
 	return instance
 }
 
-func (p *pools) addRepoPool(rp RepoPool) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.repoPools[rp.GetName()] = rp
+func (pools *pools) addPool(p Pool) {
+	pools.mu.Lock()
+	defer pools.mu.Unlock()
+	pools.pools[p.GetName()] = p
 }
 
-func (p *pools) addOrgPool(op OrgPool) {
+func (p *pools) getPoolByName(n string) (Pool, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.orgPools[op.GetName()] = op
-}
-
-func (p *pools) getRepoPoolByName(n string) (RepoPool, bool) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	pool, ok := p.repoPools[n]
+	pool, ok := p.pools[n]
 	return pool, ok
 }
 
-func (p *pools) getOrgPoolByName(n string) (OrgPool, bool) {
+func (p *pools) getOrgPoolForLabels(labels []string) Pool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	pool, ok := p.orgPools[n]
-	return pool, ok
-}
-
-func (p *pools) getOrgPoolForLabels(labels []string) OrgPool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	for _, op := range p.orgPools {
+	for _, op := range p.pools {
+		if !op.IsOrgPool() {
+			continue
+		}
 		poolHasLabel := false
 		for _, l := range labels {
 			poolHasLabel = slices.Contains(op.GetRunnerType().GetLabels(), l)
@@ -196,10 +190,13 @@ func (p *pools) getOrgPoolForLabels(labels []string) OrgPool {
 	return nil
 }
 
-func (p *pools) getRepoPoolForLabels(labels []string, repo string) RepoPool {
+func (p *pools) getRepoPoolForLabels(labels []string, repo string) Pool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	for _, rp := range p.repoPools {
+	for _, rp := range p.pools {
+		if rp.IsOrgPool() {
+			continue
+		}
 		if rp.GetRepo() != repo {
 			continue
 		}
@@ -217,5 +214,5 @@ func (p *pools) getRepoPoolForLabels(labels []string, repo string) RepoPool {
 func (p *pools) len() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return len(p.orgPools) + len(p.repoPools)
+	return len(p.pools)
 }

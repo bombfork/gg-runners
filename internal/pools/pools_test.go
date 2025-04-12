@@ -2,6 +2,7 @@ package pools
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"testing"
 
@@ -15,8 +16,7 @@ import (
 
 func resetPools() {
 	instance = &pools{
-		repoPools: make(map[string]RepoPool, 0),
-		orgPools:  make(map[string]OrgPool, 0),
+		pools: make(map[string]Pool, 0),
 	}
 }
 
@@ -43,21 +43,24 @@ repo_pools:
     max: 2
     runner_type: mock_runner
 `
+	t.Log("Config content:", configContent)
 	testutils.InitTestconfig(t, configContent)
 
 	rnr := &mocks.RunnerMock{}
 	rnr.On("GetName").Return("mock_runner")
 	runners.AddRunner(rnr)
 
+	t.Log("Before InitPoolsFromConfig")
 	InitPoolsFromConfig()
-	op, opFound := GetOrgPoolByName("test-org-pool")
-	rp, rpFound := GetRepoPoolByName("test-repo-pool")
+	op, opFound := GetPoolByName("test-org-pool")
+	rp, rpFound := GetPoolByName("test-repo-pool")
 
+	t.Log("After InitPoolsFromConfig")
 	assert.Equal(t, 2, Len())
 	assert.True(t, opFound)
-	assert.Equal(t, 2, op.GetMax())
+	assert.Equal(t, 2, op.GetMaxLoad())
 	assert.True(t, rpFound)
-	assert.Equal(t, 2, rp.GetMax())
+	assert.Equal(t, 2, rp.GetMaxLoad())
 	rnr.AssertExpectations(t)
 }
 
@@ -82,19 +85,20 @@ repo_pools:
 
 	rnr := &mocks.RunnerMock{}
 	rnr.On("GetName").Return("mock_runner")
-	rnr.On("CreateInOrg", mock.Anything, mock.Anything).Return(nil, func() {})
-	rnr.On("CreateInRepo", mock.Anything, mock.Anything, mock.Anything).Return(nil, func() {})
+	rnr.On("CreateInOrgWithPat", mock.Anything, mock.Anything).Return(func() {}, nil)
+	rnr.On("CreateInRepoWithPat", mock.Anything, mock.Anything, mock.Anything).Return(func() {}, nil)
 	runners.AddRunner(rnr)
 
 	InitPoolsFromConfig()
-	op, opFound := GetOrgPoolByName("test-org-pool")
-	rp, rpFound := GetRepoPoolByName("test-repo-pool")
+	fmt.Println("testb")
+	op, opFound := GetPoolByName("test-org-pool")
+	rp, rpFound := GetPoolByName("test-repo-pool")
 
 	assert.Equal(t, 2, Len())
 	assert.True(t, opFound)
-	assert.Equal(t, 1, op.GetCurrent())
+	assert.Equal(t, 1, op.GetCurrentLoad())
 	assert.True(t, rpFound)
-	assert.Equal(t, 1, rp.GetCurrent())
+	assert.Equal(t, 1, rp.GetCurrentLoad())
 	rnr.AssertExpectations(t)
 }
 
@@ -107,8 +111,8 @@ func TestInitPoolsFromConfig_MissingConfig(t *testing.T) {
 	runners.AddRunner(rnr)
 
 	InitPoolsFromConfig()
-	op, opFound := GetOrgPoolByName("test-org-pool")
-	rp, rpFound := GetRepoPoolByName("test-repo-pool")
+	op, opFound := GetPoolByName("test-org-pool")
+	rp, rpFound := GetPoolByName("test-repo-pool")
 
 	assert.Equal(t, 0, Len())
 	assert.False(t, opFound)
@@ -139,19 +143,19 @@ repo_pools:
 
 	rnr := &mocks.RunnerMock{}
 	rnr.On("GetName").Return("mock_runner")
-	rnr.On("CreateInOrg", mock.Anything, mock.Anything).Return(errors.New("Couldn't scale up"), func() {})
-	rnr.On("CreateInRepo", mock.Anything, mock.Anything, mock.Anything).Return(errors.New("Couldn't scale up"), func() {})
+	rnr.On("CreateInOrgWithPat", mock.Anything, mock.Anything).Return(func() {}, errors.New("Couldn't scale up"))
+	rnr.On("CreateInRepoWithPat", mock.Anything, mock.Anything, mock.Anything).Return(func() {}, errors.New("Couldn't scale up"))
 	runners.AddRunner(rnr)
 
 	InitPoolsFromConfig()
-	op, opFound := GetOrgPoolByName("test-org-pool")
-	rp, rpFound := GetRepoPoolByName("test-repo-pool")
+	op, opFound := GetPoolByName("test-org-pool")
+	rp, rpFound := GetPoolByName("test-repo-pool")
 
 	assert.Equal(t, 2, Len())
 	assert.True(t, opFound)
-	assert.Equal(t, 0, op.GetCurrent())
+	assert.Equal(t, 0, op.GetCurrentLoad())
 	assert.True(t, rpFound)
-	assert.Equal(t, 0, rp.GetCurrent())
+	assert.Equal(t, 0, rp.GetCurrentLoad())
 	rnr.AssertExpectations(t)
 }
 
@@ -179,8 +183,8 @@ repo_pools:
 	runners.AddRunner(rnr)
 
 	InitPoolsFromConfig()
-	op, opFound := GetOrgPoolByName("test-org-pool")
-	rp, rpFound := GetRepoPoolByName("test-repo-pool")
+	op, opFound := GetPoolByName("test-org-pool")
+	rp, rpFound := GetPoolByName("test-repo-pool")
 
 	assert.Equal(t, 0, Len())
 	assert.False(t, opFound)
