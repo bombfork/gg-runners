@@ -15,14 +15,14 @@ runners:
       - <some-label>
       - <some-other-label>
 repo_pools: # These pools will be used to create repository level runners
-  - name: <repo pool name> # Mainly used for logging
+  - name: <repo pool name> # Mainly used for logging, must be unique
     owner: <your github organization or username>
     repo: <the repository this pool will be used for>
     min: 0 # Nb of runner to be ready at all times, increasing this reduces queue time, having too much burns resources for nothing
     max: 1 # Maximum Nb of runners for this pool
     runner_type: <name of the runner configuration to use for this pool> # Must be described in the 'runners' section
 org_pools: # These pools will be used to create organization level runners
-  - name: <org pool name> # Mainly used for logging
+  - name: <org pool name> # Mainly used for logging, must be unique
     owner: <your github organization>
     min: 0 # Nb of runner to be ready at all times, increasing this reduces queue time, having too much burns resources for nothing
     max: 1 # Maximum Nb of runners for this pool

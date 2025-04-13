@@ -1,4 +1,5 @@
 [tools]
+ctlptl = "latest"
 go = "latest"
 golangci-lint = "latest"
 gotestsum = "latest"
@@ -52,6 +53,10 @@ run = 'docker build --build-arg RUNNER_VERSION={{arg(name="runner-version", defa
 [tasks.coverage]
 description = "Print a test coverage report"
 run = 'go test -coverprofile=coverage.out ./... >/dev/null 2>&1; sed -i "/internal\/testutils/d" coverage.out; go tool cover -func=coverage.out | grep -v "100.0%"; rm coverage.out'
+
+[tasks.cluster]
+description = "Deploy the local k8s cluster (kind)"
+run = 'ctlptl apply -f k8s/kind.yaml'
 
 [env]
 _.file = ".env.yaml"

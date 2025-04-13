@@ -3,6 +3,8 @@ package jobs
 import (
 	"log"
 	"sync"
+
+	"github.com/bombfork/gg-runners/internal/metrics"
 )
 
 type jobQueue struct {
@@ -47,6 +49,7 @@ func (q *jobQueue) enqueue(j Job) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.jobs = append(q.jobs, j)
+	metrics.JobsQueuedGauge.Inc()
 }
 
 func (q *jobQueue) dequeue() (Job, bool) {
@@ -57,6 +60,7 @@ func (q *jobQueue) dequeue() (Job, bool) {
 	}
 	j := q.jobs[0]
 	q.jobs = q.jobs[1:]
+	metrics.JobsQueuedGauge.Dec()
 	return j, true
 }
 

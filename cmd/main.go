@@ -9,6 +9,7 @@ import (
 	"github.com/bombfork/gg-runners/internal/config"
 	"github.com/bombfork/gg-runners/internal/docker"
 	"github.com/bombfork/gg-runners/internal/jobs"
+	"github.com/bombfork/gg-runners/internal/metrics"
 	"github.com/bombfork/gg-runners/internal/pools"
 	"github.com/bombfork/gg-runners/internal/runners"
 	"github.com/bombfork/gg-runners/internal/server"
@@ -18,6 +19,8 @@ func main() {
 	if err := config.Init("."); err != nil {
 		log.Fatal(err)
 	}
+
+	metrics.Init()
 
 	// Create a new Docker client
 	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
