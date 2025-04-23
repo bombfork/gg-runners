@@ -16,7 +16,11 @@ fi
 """
 [tasks.update-go]
 description = "update go from mise used version"
-run = 'sed -i "/^go .*/d" go.mod && go mod tidy'
+run = '''
+ sed -i "/^go .*/d" go.mod && go mod tidy
+ version=$(grep -E '^go ' go.mod | cut -d' ' -f2)
+ sed -i "s/FROM golang:.* as build/FROM golang:${version} as build/" docker/Dockerfile_app
+'''
 
 [tasks.build]
 description = "build the server"
@@ -46,9 +50,13 @@ description = "test"
 depends = ["check-mocks-in-tests-only"]
 run = "gotestsum --format testname"
 
-[tasks.docker-build]
+[tasks.docker-build-runner]
 description = "Build docker runner image"
 run = 'docker build --build-arg RUNNER_VERSION={{arg(name="runner-version", default="2.323.0")}} --tag docker-runner-amd64-ubuntu24 docker'
+
+[tasks.docker-build-app]
+description = "Build docker app image"
+run = 'docker build --tag gg-runners .'
 
 [tasks.coverage]
 description = "Print a test coverage report"
