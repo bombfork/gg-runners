@@ -23,8 +23,8 @@ var (
 
 func InitPoolsFromConfig() {
 	tokenProvider := getTokenProviderFromConfig()
-	initOrgPoolsFromConfig(tokenProvider)
 	initRepoPoolsFromConfig(tokenProvider)
+	initOrgPoolsFromConfig(tokenProvider)
 }
 
 func getTokenProviderFromConfig() github.TokenProvider {
@@ -59,6 +59,10 @@ func initRepoPoolsFromConfig(tokenProvider github.TokenProvider) {
 			}
 
 			log.Printf("Discovered RepoPool '%s' with '%d' max runners of type '%s'", p.name, p.max, runnerTypeName)
+			if _, alreadyExists := GetPoolByName(p.name); alreadyExists {
+				log.Printf("A pool '%s' already exists. Skipping.", p.name)
+				continue
+			}
 			AddPool(p)
 			if p.min > 0 {
 				log.Printf("Repo pool '%s' is below min size. Scaling up.", p.name)
@@ -98,6 +102,10 @@ func initOrgPoolsFromConfig(tokenProvider github.TokenProvider) {
 				isOrgPool:     true,
 			}
 			log.Printf("Discovered OrgPool '%s' with '%d' max runners of type '%s'", p.name, p.max, runnerTypeName)
+			if _, alreadyExists := GetPoolByName(p.name); alreadyExists {
+				log.Printf("A pool '%s' already exists. Skipping.", p.name)
+				continue
+			}
 			AddPool(p)
 			if p.min > 0 {
 				log.Printf("Org pool '%s' is below min size. Scaling up.", p.name)
@@ -145,9 +153,8 @@ func AddPool(p Pool) {
 
 func GetPoolByName(n string) (Pool, bool) {
 	p := getInstance()
-	pool, ok := p.getPoolByName(n)
-	log.Printf("Got pool from name : %v | %v", ok, pool)
-	return pool, ok
+	pool, exists := p.getPoolByName(n)
+	return pool, exists
 }
 
 func getInstance() *pools {
@@ -168,8 +175,8 @@ func (pools *pools) addPool(p Pool) {
 func (p *pools) getPoolByName(n string) (Pool, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	pool, ok := p.pools[n]
-	return pool, ok
+	pool, exists := p.pools[n]
+	return pool, exists
 }
 
 func (p *pools) getOrgPoolForLabels(labels []string) Pool {
@@ -179,12 +186,11 @@ func (p *pools) getOrgPoolForLabels(labels []string) Pool {
 		if !op.IsOrgPool() {
 			continue
 		}
-		poolHasLabel := false
+		log.Printf("Checking org pool %s for labels %v", op.GetName(), labels)
 		for _, l := range labels {
-			poolHasLabel = slices.Contains(op.GetRunnerType().GetLabels(), l)
-		}
-		if poolHasLabel {
-			return op
+			if poolHasLabel := slices.Contains(op.GetRunnerType().GetLabels(), l); poolHasLabel {
+				return op
+			}
 		}
 	}
 	return nil

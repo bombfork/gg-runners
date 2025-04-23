@@ -1,0 +1,20 @@
+k8s_yaml(['k8s/prom-deployment.yaml', 'k8s/grafana.yaml'])
+k8s_resource(
+  workload='prometheus-deployment',
+  new_name='prometheus',
+  port_forwards='9090',
+  objects=[
+    'prometheus-server-conf',
+    'prometheus-pvc',
+  ]
+)
+k8s_resource(
+  workload='grafana-deployment',
+  port_forwards='3030:3000',
+  objects=[
+    'grafana-pvc',
+  ]
+)
+watch_file('Tiltfile')
+watch_file('k8s/prom-deployment.yaml')
+watch_file('k8s/grafana.yaml')

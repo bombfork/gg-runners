@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/bombfork/gg-runners/internal/github"
+	"github.com/bombfork/gg-runners/internal/metrics"
 	"github.com/bombfork/gg-runners/pkg/runner"
 )
 
@@ -121,6 +122,7 @@ func (p *PoolImpl) scaleUpOrgPool() error {
 			log.Printf("Couldn't scale down pool %s. (%d/%d)", p.name, p.current, p.max)
 		}
 	}()
+	metrics.TotalRunnersGauge.Inc()
 	return nil
 }
 
@@ -144,6 +146,7 @@ func (p *PoolImpl) scaleUpRepoPool() error {
 			log.Printf("Couldn't scale down pool %s. (%d/%d)", p.name, p.current, p.max)
 		}
 	}()
+	metrics.TotalRunnersGauge.Inc()
 	return nil
 }
 
@@ -170,6 +173,7 @@ func (p *PoolImpl) scaleDownOrgPool() error {
 		p.mu.Lock()
 	}
 	p.mu.Unlock()
+	metrics.TotalRunnersGauge.Dec()
 	return nil
 }
 
@@ -188,5 +192,6 @@ func (p *PoolImpl) scaleDownRepoPool() error {
 		p.mu.Lock()
 	}
 	p.mu.Unlock()
+	metrics.TotalRunnersGauge.Dec()
 	return nil
 }
