@@ -1,6 +1,6 @@
 module github.com/bombfork/gg-runners
 
-go 1.24.1
+go 1.24.2
 
 require (
 	github.com/dchest/uniuri v1.2.0
