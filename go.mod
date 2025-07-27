@@ -1,11 +1,11 @@
 module github.com/bombfork/gg-runners
 
-go 1.24.2
+go 1.24.5
 
 require (
+	github.com/bombfork/gh-token-go v0.6.1
 	github.com/dchest/uniuri v1.2.0
 	github.com/docker/docker v27.5.1+incompatible
-	github.com/golang-jwt/jwt/v5 v5.2.2
 	github.com/opencontainers/image-spec v1.1.0
 	github.com/prometheus/client_golang v1.22.0
 	github.com/spf13/viper v1.19.0
@@ -26,6 +26,7 @@ require (
 	github.com/go-logr/logr v1.4.2 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/gogo/protobuf v1.3.2 // indirect
+	github.com/golang-jwt/jwt/v5 v5.2.3 // indirect
 	github.com/hashicorp/hcl v1.0.0 // indirect
 	github.com/magiconair/properties v1.8.7 // indirect
 	github.com/mitchellh/mapstructure v1.5.0 // indirect

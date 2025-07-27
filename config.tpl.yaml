@@ -4,10 +4,6 @@ server:
 tls:
   crt_file: 'server.crt' # TlS certificate file
   key_file: 'server.key' # TLS private key
-github: # You can omit this section and provide a GITHUB_TOKEN environment variable if you want ot use a PAT instead of a Github app
-  app_id: <your app id>
-  app_installation_id: <your app installation id>
-  app_private_key_file: '/path/to/your/app/private/key.pem'
 runners:
   - name: <some friendly name> # Use this in pool configuration to reference this type of runners
     image: <docker image to be used by the runner>
