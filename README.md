@@ -10,10 +10,13 @@
 mise docker-build-app
 docker run \
   -v "./config.yaml:/config.yaml" \
-  -v "./gh_privkey.pem:/gh_privkey.pem" \
   -v "./server.crt:/server.crt" \
   -v "./server.key:/server.key" \
   -v "/var/run/docker.sock:/var/run/docker.sock" \
+  -e "GH_TKN" \
+  -e "GH_TKN_APP_ID" \
+  -e "GH_TKN_INST_ID" \
+  -e "GH_TKN_APP_PRIVATE_KEY" \
   -p "4444:4444" \
   gg-runners:latest
 ```

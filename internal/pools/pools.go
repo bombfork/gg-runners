@@ -6,8 +6,9 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/bombfork/gh-token-go/ghtoken"
+
 	"github.com/bombfork/gg-runners/internal/config"
-	"github.com/bombfork/gg-runners/internal/github"
 	"github.com/bombfork/gg-runners/internal/runners"
 )
 
@@ -22,23 +23,15 @@ var (
 )
 
 func InitPoolsFromConfig() {
-	tokenProvider := getTokenProviderFromConfig()
+	tokenProvider, err := ghtoken.NewGhTokenProviderDefault()
+	if err != nil {
+		log.Fatalf("Failed to create token provider: %v", err)
+	}
 	initRepoPoolsFromConfig(tokenProvider)
 	initOrgPoolsFromConfig(tokenProvider)
 }
 
-func getTokenProviderFromConfig() github.TokenProvider {
-	ghAppId := config.GetInt("github.app_id")
-	ghAppInstId := config.GetInt("github.app_installation_id")
-	ghAppPrivkeyfile := config.GetString("github.app_private_key_file")
-	if ghAppId == 0 || ghAppInstId == 0 || ghAppPrivkeyfile == "" {
-		log.Printf("No github app id or installation id or private key file provided. Trying env token provider.")
-		return github.NewEnvTokenProvider()
-	}
-	return github.NewGhAppTokenProvider(ghAppPrivkeyfile, ghAppId, ghAppInstId)
-}
-
-func initRepoPoolsFromConfig(tokenProvider github.TokenProvider) {
+func initRepoPoolsFromConfig(tokenProvider ghtoken.GhTokenProvider) {
 	repoPoolsCfg := config.Get("repo_pools")
 	if repoPoolsCfg == nil {
 		log.Printf("No repo pools config found. skipping repo pools setup.")
@@ -83,7 +76,7 @@ func initRepoPoolsFromConfig(tokenProvider github.TokenProvider) {
 	}
 }
 
-func initOrgPoolsFromConfig(tokenProvider github.TokenProvider) {
+func initOrgPoolsFromConfig(tokenProvider ghtoken.GhTokenProvider) {
 	orgPoolsCfg := config.Get("org_pools")
 	if orgPoolsCfg == nil {
 		log.Printf("No org pools config found. skipping org pools setup.")

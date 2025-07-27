@@ -5,7 +5,8 @@ import (
 	"log"
 	"sync"
 
-	"github.com/bombfork/gg-runners/internal/github"
+	"github.com/bombfork/gh-token-go/ghtoken"
+
 	"github.com/bombfork/gg-runners/internal/metrics"
 	"github.com/bombfork/gg-runners/pkg/runner"
 )
@@ -30,7 +31,7 @@ type PoolImpl struct {
 	repo          string
 	runnerType    runner.Runner
 	current       int
-	tokenProvider github.TokenProvider
+	tokenProvider ghtoken.GhTokenProvider
 	min           int
 	max           int
 	isOrgPool     bool
