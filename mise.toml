@@ -52,7 +52,10 @@ run = "gotestsum --format testname"
 
 [tasks.docker-build-runner]
 description = "Build docker runner image"
-run = 'docker build --build-arg RUNNER_VERSION={{arg(name="runner-version", default="2.323.0")}} --tag docker-runner-amd64-ubuntu24 docker'
+run = '''
+docker build --tag docker-runner-tmp -f docker/Dockerfile.ubuntu24 docker
+docker build --tag docker-runner-amd64-ubuntu24 -f docker/Dockerfile.runner docker
+'''
 
 [tasks.docker-build-app]
 description = "Build docker app image"

@@ -1,6 +1,20 @@
 #!/bin/bash
 set -eo pipefail
 
+source /home/docker/.bashrc
+
+echo $PATH
+
+if ! command -v curl >/dev/null 2>&1; then
+  echo "you must have curl available at this point"
+  exit 1
+fi
+echo "Checking for requirements"
+if ! command -v jq >/dev/null 2>&1; then
+  echo "you must have jq available at this point"
+  exit 1
+fi
+
 echo "Checking common inputs"
 [[ -z "${GH_OWNER}" ]] && {
   echo "you must provide a GH_OWNER environment variable."
@@ -20,28 +34,28 @@ echo "Checking common inputs"
 echo "Checking if using a GH APP or PAT"
 USE_GH_APP="true"
 [[ -z "${GH_APP_ID}" ]] && USE_GH_APP="false"
+echo "Found GH_APP_ID: ${USE_GH_APP}"
 [[ -z "${GH_APP_INSTALLATION_ID}" ]] && USE_GH_APP="false"
-[[ ! -f "/privkey.pem" ]] && USE_GH_APP="false"
-[[ "$DEBUG" == "true" ]] && {
-  echo "privkey.pem:"
-  cat /privkey.pem
+echo "Found GH_APP_INSTALLATION_ID: ${USE_GH_APP}"
+[[ -n "${GH_APP_PRIVATE_KEY}" ]] && {
+  echo "Creating private key file from GH_APP_PRIVATE_KEY environment variable"
+  echo "${GH_APP_PRIVATE_KEY}" | tee ./privkey.pem >/dev/null
 }
+
+[[ ! -f "./privkey.pem" ]] && USE_GH_APP="false"
+echo "Found privkey.pem file: ${USE_GH_APP}"
 if [[ "$USE_GH_APP" == "false" ]]; then
   [[ -z "$GH_TOKEN" ]] && {
     echo "You must either provide a GH_TOKEN environment variable or populate GH_APP_ID and GH_APP_INSTALLATION_ID environment variables and mount a /privkey.pem file to use a GH APP."
-  exit 1
+    exit 1
   }
 fi
 
-echo "Activating mise"
-eval "$(/usr/local/bin/mise activate bash)"
-
-cd /home/docker/actions-runner || exit 1
-
+echo "Configuring the runner for a gh app : ${USE_GH_APP}"
 if [[ "${USE_GH_APP}" == "true" ]]; then
   echo "Using the provided gh app credentials to get a registration token"
   current_time=$(date +%s)
-  future_time=$((current_time + 600))  # 10 minutes from now
+  future_time=$((current_time + 600)) # 10 minutes from now
   JWT_HEADER='{"alg":"RS256","typ":"JWT"}'
   [[ "$DEBUG" == "true" ]] && {
     echo "JWT_HEADER: ${JWT_HEADER}"
@@ -52,7 +66,7 @@ if [[ "${USE_GH_APP}" == "true" ]]; then
   }
   JWT_HEADER_BASE64=$(echo -n "${JWT_HEADER}" | base64 | tr -d '=\n' | tr '/+' '_-')
   JWT_PAYLOAD_BASE64=$(echo -n "${JWT_PAYLOAD}" | base64 | tr -d '=\n' | tr '/+' '_-')
-  JWT_SIGNATURE=$(echo -n "${JWT_HEADER_BASE64}.${JWT_PAYLOAD_BASE64}" | openssl dgst -sha256 -sign "/privkey.pem" | base64 | tr -d '=\n' | tr '/+' '_-')
+  JWT_SIGNATURE=$(echo -n "${JWT_HEADER_BASE64}.${JWT_PAYLOAD_BASE64}" | openssl dgst -sha256 -sign "./privkey.pem" | base64 | tr -d '=\n' | tr '/+' '_-')
   JWT="${JWT_HEADER_BASE64}.${JWT_PAYLOAD_BASE64}.${JWT_SIGNATURE}"
   [[ "$DEBUG" == "true" ]] && {
     echo "JWT: ${JWT}"
