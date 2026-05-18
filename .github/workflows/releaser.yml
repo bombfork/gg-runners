@@ -101,4 +101,4 @@ jobs:
         with:
           version: v0.11.0
           command: ${{ steps.mode.outputs.command }} ${{ inputs.dry_run && '--dry-run' || '' }}
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ github.token }}
