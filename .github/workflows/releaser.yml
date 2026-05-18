@@ -97,8 +97,8 @@ jobs:
           echo "Selected command: $cmd"
 
       - name: Run releaser
-        uses: bombfork/releaser@a7431a09b12f6fe83edaf18cdaa6af6eb01953a7 # v0.11.0
+        uses: bombfork/releaser@e9c3e8d579900f6d48557e16a42b9ec47822d749 # v0.11.1
         with:
-          version: v0.11.0
+          version: v0.11.1
           command: ${{ steps.mode.outputs.command }} ${{ inputs.dry_run && '--dry-run' || '' }}
           token: ${{ github.token }}
