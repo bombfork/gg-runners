@@ -1,0 +1,31 @@
+adapter:
+    type: go
+    build:
+        command: |-
+            set -e
+            mkdir -p dist
+            name=$(basename "$PWD")
+            for target in $RELEASER_GO_TARGETS; do
+              goos=${target%/*}
+              goarch=${target#*/}
+              bin="${name}-${RELEASER_VERSION}-${goos}-${goarch}"
+              GOOS="$goos" GOARCH="$goarch" go build -o "dist/${bin}" ./...
+              tar -czf "dist/${bin}.tar.gz" -C dist "${bin}"
+              rm "dist/${bin}"
+            done
+            (cd dist && sha256sum *.tar.gz > checksums.txt)
+        artifacts:
+            - dist/*.tar.gz
+            - dist/checksums.txt
+        targets:
+            - os: linux
+              arch: amd64
+            - os: linux
+              arch: arm64
+    version:
+        locations:
+            - path: VERSION
+              regex: ^(\d+\.\d+\.\d+)$
+release:
+    auth:
+        mode: default_token
