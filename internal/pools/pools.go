@@ -22,10 +22,14 @@ var (
 	once     sync.Once
 )
 
+// fatalf is replaced in tests, where the process must survive.
+var fatalf = log.Fatalf
+
 func InitPoolsFromConfig() {
 	tokenProvider, err := ghtoken.NewGhTokenProviderDefault()
 	if err != nil {
-		log.Fatalf("Failed to create token provider: %v", err)
+		fatalf("Failed to create token provider: %s", redactSecrets(err))
+		return
 	}
 	initRepoPoolsFromConfig(tokenProvider)
 	initOrgPoolsFromConfig(tokenProvider)

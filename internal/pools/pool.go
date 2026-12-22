@@ -71,7 +71,7 @@ func (p *PoolImpl) GetRunnerType() runner.Runner {
 func (p *PoolImpl) GetToken() string {
 	token, err := p.tokenProvider.GetToken()
 	if err != nil {
-		log.Printf("Error getting token for pool %s: %v", p.name, err)
+		log.Printf("Error getting token for pool %s: %s", p.name, redactSecrets(err))
 		return ""
 	}
 	return token

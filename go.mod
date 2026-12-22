@@ -3,7 +3,7 @@ module github.com/bombfork/gg-runners
 go 1.25.3
 
 require (
-	github.com/bombfork/gh-token-go v0.6.5
+	github.com/bombfork/gh-token-go v0.6.14
 	github.com/dchest/uniuri v1.2.0
 	github.com/docker/docker v28.5.1+incompatible
 	github.com/opencontainers/image-spec v1.1.1
@@ -28,7 +28,7 @@ require (
 	github.com/go-logr/logr v1.4.3 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-viper/mapstructure/v2 v2.4.0 // indirect
-	github.com/golang-jwt/jwt/v5 v5.3.0 // indirect
+	github.com/golang-jwt/jwt/v5 v5.4.0 // indirect
 	github.com/moby/docker-image-spec v1.3.1 // indirect
 	github.com/moby/sys/atomicwriter v0.1.0 // indirect
 	github.com/moby/term v0.5.2 // indirect
